@@ -1,5 +1,5 @@
 const PREFIX='metabolog-asset:'+self.registration.scope+':';
-const VERSION=PREFIX+'7.0.2';
+const VERSION=PREFIX+'7.0.3';
 const ASSETS=['./','./index.html','./data-safety.js','./v7.js','./v7.css','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'}))))));
 self.addEventListener('message',event=>{if(event.data==='activate')event.waitUntil(self.skipWaiting());});

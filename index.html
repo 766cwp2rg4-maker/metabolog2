@@ -302,7 +302,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
      <label class="pfc-goal"><strong>C目標</strong><span class="mac-entry-input"><input id="v62-goal-c" type="number" inputmode="decimal" min="0" max="800" step="1" placeholder="210" aria-label="炭水化物目標 g"/><span>g</span></span></label>
     </div>
     <div class="pfc-actions"><button class="mac-tertiary" type="button" id="v62-pfc-suggest">体重から提案</button><button class="mac-tertiary" type="button" id="v62-pfc-save">PFC目標を保存</button></div></div></section>
-<div class="daily-actions"><button data-route="log">＋ 食事を記録</button><button data-route="body-entry">＋ 身体を記録</button><button data-route="training">＋ 筋トレを記録</button></div>
+<section class="gauge-card"><h2>今週の残り</h2><table id="weekly-gauges" aria-label="日別・週合計の残量"></table><small>— 未記録・算出不可　／　週計は記録分を反映</small></section><div class="daily-actions"><button data-route="log">＋ 食事を記録</button><button data-route="body-entry">＋ 身体を記録</button><button data-route="training">＋ 筋トレを記録</button></div>
 <div class="mac-main"><div class="daily-heading"><h2>からだの傾向</h2><button class="text-link" type="button" id="v61-open-analytics">詳しく見る ›</button></div><div class="mac-metrics" role="group" aria-label="主な3つの指標">
    <article class="mac-metric mac-primary-metric"><div class="mac-metric-label"><span class="mac-dot blue-dot"></span>体重の傾向 <span class="mac-period">14日平均</span></div><div class="mac-metric-value" id="v61-weight-value">—</div><div class="mac-metric-caption" id="v61-weight-desc">実測データをもとに計算</div><div id="v61-weight-spark" class="mac-spark"></div></article>
    <article class="mac-metric"><div class="mac-metric-label"><span class="mac-dot coral-dot"></span>体脂肪率の傾向 <span class="mac-period">14日平均</span></div><div class="mac-metric-value" id="v61-fat-value">—</div><div class="mac-metric-caption" id="v61-fat-desc">測定値の推移</div><div id="v61-fat-spark" class="mac-spark"></div></article>
@@ -338,7 +338,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div id="v61-food-panel" class="mac-food-panel" hidden><label class="mac-panel-label">食品メモ・最近の食事から選択</label><select id="v61-food-list" aria-label="登録食品を選ぶ"><option value="">食品を選んでください</option></select><div class="mac-food-controls"><label>量 <span class="mac-stepper"><button type="button" aria-label="量を0.1倍減らす" data-v61-step-target="v61-food-factor" data-v61-step="-1">−</button><input id="v61-food-factor" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="1.0" aria-label="食品倍率"/><button type="button" aria-label="量を0.1倍増やす" data-v61-step-target="v61-food-factor" data-v61-step="1">＋</button></span> 倍</label><button type="button" id="v61-add-food" class="mac-save">この量で追加</button></div></div>
    </form>
   </div>
-  </details><details class="daily-fold"><summary>週間の予算と平均</summary><div class="weekly-content"><div id="v7-week-summary"></div><button class="text-link" data-route="targets">週間予算を編集 ›</button></div></details><details class="daily-fold"><summary>カロリー収支とグラフ</summary><section class="v63-balance-top" aria-label="カロリー差の期間平均">
+  </details><details class="daily-fold"><summary>カロリー収支とグラフ</summary><section class="v63-balance-top" aria-label="カロリー差の期間平均">
  <div class="v63-balance-head"><h2>カロリー差の平均</h2><select id="v63-balance-period" aria-label="カロリー差の集計期間"><option value="7">7日</option><option value="14" selected>14日</option><option value="30">30日</option><option value="90">90日</option></select></div>
  <div class="v63-balance-tiles"><div class="v63-balance-tile"><div class="v63-balance-label v63-blue">目標 − 摂取</div><div class="v63-balance-value" id="v63-goal-average">—</div></div><div class="v63-balance-tile"><div class="v63-balance-label v63-orange">推定消費 − 摂取</div><div class="v63-balance-value" id="v63-energy-average">—</div></div></div>
  <div class="v63-balance-foot"><span id="v63-balance-count">完了日のみ集計</span><button class="mac-text-btn" type="button" id="v63-balance-jump">グラフを見る ↓</button></div>
@@ -386,24 +386,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <p class="footer">代謝ログは食事と体重からの概算です。医療的な代謝測定ではありません。</p>
     </div></details>
 </section>
-<section class="tab" data-page="log"><div class="page-heading"><h1>食事</h1></div><div class="v7-links"><button data-route="log">食事記録</button><button data-route="foods">食品・レシピ</button><button data-route="targets">週間予算</button></div><div class="card log-date-card"><div class="date-control"><h2>記録する日付</h2><p class="subtext">以前の日付も選べます。過去1年分でも1日ずつ入力・編集できます。</p><div class="date-switch"><button aria-label="前日" class="btn ghost tiny" id="entry-prev" type="button">← 前日</button><div class="input-shell"><input aria-label="過去の日付を含む日付選択" class="date-input" id="entry-date" type="date"/></div><button aria-label="翌日" class="btn ghost tiny" id="entry-next" type="button">翌日 →</button></div><button class="text-link" id="entry-today" type="button">今日に戻る</button><p class="subtle-note" id="entry-date-caption"></p></div></div>
-<section class="card food-finder"><h2>食品を検索して記録</h2><label>食品・レシピ・最近の食事<input id="v7-food-query" type="search" placeholder="食品名で検索"></label> <label>量（倍）<input id="v7-food-amount" type="number" step="0.1" min="0.1" max="10" value="1" inputmode="decimal"></label><div class="v7-links" id="v7-food-results" aria-live="polite"></div><p class="subtle-note">食品をタップすると選択日に追加します。表示カロリーは1倍量です。</p></section><details class="mac-log-extra"><summary>コピー・定番セット・その他の入力</summary><div class="v6-quicklog card"><div class="v6-split"><strong>ワンタップで再入力</strong><button class="text-link" type="button" id="v6-undo">直前の削除を戻す</button></div>
-<div class="v6-chips"><button type="button" id="v6-copy-yesterday">昨日の食事をコピー</button><button type="button" id="v6-repeat-last">最近の食事をコピー</button><button type="button" id="v6-preset-add">定番セットを追加</button></div>
-<div class="v6-fieldrow"><label for="v6-meal-factor">食品の量</label><span class="mac-stepper"><button type="button" aria-label="量を0.1倍減らす" data-v61-step-target="v6-meal-factor" data-v61-step="-1">−</button><input id="v6-meal-factor" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="1.0" aria-label="食品の量（0.1倍刻み）"/><button type="button" aria-label="量を0.1倍増やす" data-v61-step-target="v6-meal-factor" data-v61-step="1">＋</button></span><span class="subtext">※食品メモ・最近の食事に適用</span></div>
-<div class="v6-fieldrow"><label for="v6-quick-filter">お気に入り・よく使う食品</label><select id="v6-quick-filter"><option value="">食品を選択</option></select><button class="btn tiny secondary" id="v6-quick-add" type="button">追加</button></div>
-<div class="v6-fieldrow"><label for="v6-rice-slider">お米（炊飯後）</label><input id="v6-rice-slider" type="range" min="50" max="400" step="10" value="150"/><span id="v6-rice-slider-value">150g</span><button class="btn tiny secondary" type="button" id="v6-rice-slider-open">お米入力へ</button></div>
-<div class="v6-fieldrow"><label for="v6-meal-photo">直近の食事に写真を追加（最大8枚）</label><input id="v6-meal-photo" type="file" accept="image/jpeg,image/png,image/webp" /></div>
-<div id="v6-quicklog-summary" class="subtext"></div></div>
-
-      </details>
-
-
-      <div class="entry-switch" role="group" aria-label="食事の入力方法">
+<section class="tab" data-page="log"><div class="page-heading"><h1>食事</h1></div><div class="entry-switch" role="group" aria-label="食事の入力方法">
         <button type="button" class="entry-mode active" data-entry-mode="manual" aria-pressed="true"><span>✎</span>手入力</button>
         <button type="button" class="entry-mode" data-entry-mode="foods" aria-pressed="false"><span>▤</span>食品メモ</button>
         <button type="button" class="entry-mode" data-entry-mode="rice" aria-pressed="false"><span>🍚</span>お米</button>
         <button type="button" class="entry-mode" data-entry-mode="recent" aria-pressed="false"><span>↻</span>最近</button>
-      </div>
+      </div><div class="v7-links"><button data-route="log">食事記録</button><button data-route="foods">食品・レシピ</button><button data-route="targets">週間予算</button></div><div class="card log-date-card"><div class="date-control"><h2>記録する日付</h2><p class="subtext">以前の日付も選べます。過去1年分でも1日ずつ入力・編集できます。</p><div class="date-switch"><button aria-label="前日" class="btn ghost tiny" id="entry-prev" type="button">← 前日</button><div class="input-shell"><input aria-label="過去の日付を含む日付選択" class="date-input" id="entry-date" type="date"/></div><button aria-label="翌日" class="btn ghost tiny" id="entry-next" type="button">翌日 →</button></div><button class="text-link" id="entry-today" type="button">今日に戻る</button><p class="subtle-note" id="entry-date-caption"></p></div></div>
+
+
+
+
       <div class="entry-panels"><div class="card entry-panel active" data-entry-panel="manual" id="entry-panel-manual"><div class="section-title"><h2 id="meal-heading">カロリー・PFCを入力</h2><button class="text-link hidden" id="cancel-edit" type="button">編集をやめる</button></div><div class="entry-photo"><a class="entry-photo-app" href="chatgpt://" id="chatgpt-app-link">📷 写真でPFCを調べる（ChatGPTアプリ）</a><a class="entry-photo-web" href="https://chatgpt.com/" rel="noopener noreferrer" target="_blank">Web版</a></div>
 <form id="meal-form"><div class="fields"><div class="field"><label for="meal-category">区分</label><div class="input-shell"><select id="meal-category" aria-hidden="true" tabindex="-1"><option value="その他" selected>その他</option></select></div></div><div class="field margin-top"><label for="v6-meal-time">食べた時刻（任意）</label><div class="input-shell"><input type="time" id="v6-meal-time" /></div></div><div class="field"><label for="meal-name">食事名（任意）</label><div class="input-shell"><input id="meal-name" maxlength="80" placeholder="ラーメンなど" type="text"/></div></div></div>
 <div class="field margin-top"><label for="meal-cal">カロリー（必須）</label><div class="input-shell"><input id="meal-cal" inputmode="numeric" max="10000" min="0" placeholder="空欄ならPFCから計算" step="1" type="number"/><span>kcal</span></div></div>
@@ -411,7 +403,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <button class="text-link calc-link" id="calc-meal-cal" type="button">PFC＋アルコールからkcalを概算 ↗</button>
 <p class="subtle-note">アルコールは飲料の量(mL)や度数(%)ではなく、純アルコール量(g)。カロリー欄にはアルコール分も含めて入力してね。</p>
 <button class="btn full" id="meal-save" type="submit">この食事を追加</button></form>
-</div><div class="card entry-panel" data-entry-panel="foods" id="entry-panel-foods"><h2>よく食べるものから直接入力</h2><p class="subtext">登録済み食品を検索・選択して、そのまま食事に追加。</p><div class="field quick-search"><label for="quick-food-search">名前で検索</label><div class="input-shell"><input autocomplete="off" id="quick-food-search" placeholder="例：カレー、納豆、ハンバーグ" type="search"/></div></div><div class="input-shell"><select aria-label="食品メモを選択" id="food-choice"><option value="">登録した食品を選ぶ</option></select></div><div class="field margin-top"><label for="quick-category">どの食事として記録する？</label><div class="input-shell"><select id="quick-category" aria-hidden="true" tabindex="-1"><option value="その他" selected>その他</option></select></div></div><button class="btn secondary full" disabled="" id="quick-add-food" type="button">選んだ食品をこの日の食事に追加</button><p class="subtle-note" id="quick-food-hint">食品メモを登録するとここから追加できます。</p></div><div class="card entry-panel" data-entry-panel="rice" id="entry-panel-rice"><div class="section-title"><h2>お米をすぐに追加</h2><span class="eyebrow">炊いた白米</span></div>
+</div><div class="card entry-panel" data-entry-panel="foods" id="entry-panel-foods"><section class="card food-finder"><h2>食品を検索して記録</h2><label>食品・レシピ・最近の食事<input id="v7-food-query" type="search" placeholder="食品名で検索"></label> <label>量（倍）<input id="v7-food-amount" type="number" step="0.1" min="0.1" max="10" value="1" inputmode="decimal"></label><div class="v7-links" id="v7-food-results" aria-live="polite"></div><p class="subtle-note">食品をタップすると選択日に追加します。表示カロリーは1倍量です。</p></section><h2>よく食べるものから直接入力</h2><p class="subtext">登録済み食品を検索・選択して、そのまま食事に追加。</p><div class="field quick-search"><label for="quick-food-search">名前で検索</label><div class="input-shell"><input autocomplete="off" id="quick-food-search" placeholder="例：カレー、納豆、ハンバーグ" type="search"/></div></div><div class="input-shell"><select aria-label="食品メモを選択" id="food-choice"><option value="">登録した食品を選ぶ</option></select></div><div class="field margin-top"><label for="quick-category">どの食事として記録する？</label><div class="input-shell"><select id="quick-category" aria-hidden="true" tabindex="-1"><option value="その他" selected>その他</option></select></div></div><button class="btn secondary full" disabled="" id="quick-add-food" type="button">選んだ食品をこの日の食事に追加</button><p class="subtle-note" id="quick-food-hint">食品メモを登録するとここから追加できます。</p></div><div class="card entry-panel" data-entry-panel="rice" id="entry-panel-rice"><div class="section-title"><h2>お米をすぐに追加</h2><span class="eyebrow">炊いた白米</span></div>
 <p class="subtext">炊飯後の重さだけで記録。</p>
 <div class="rice-presets" id="rice-presets"><button data-rice="100" type="button">100g</button><button data-rice="110" type="button">110g</button><button data-rice="150" type="button">150g</button><button data-rice="200" type="button">200g</button></div>
 <div class="fields margin-top"><div class="field"><label for="rice-grams">ご飯の重さ（炊飯後）</label><div class="input-shell"><input id="rice-grams" inputmode="numeric" max="1000" min="1" step="1" type="number" value="110"/><span>g</span></div></div>
@@ -422,7 +414,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <div class="field"><label for="recent-category">追加する食事区分</label><div class="input-shell"><select id="recent-category" aria-hidden="true" tabindex="-1"><option value="その他" selected>その他</option></select></div></div>
 <div class="compact-food-list" id="recent-list"></div>
 </div></div>
-      <div class="section card log-summary-card">
+      <details class="mac-log-extra"><summary>コピー・定番セット・その他の入力</summary><div class="v6-quicklog card"><div class="v6-split"><strong>ワンタップで再入力</strong><button class="text-link" type="button" id="v6-undo">直前の削除を戻す</button></div>
+<div class="v6-chips"><button type="button" id="v6-copy-yesterday">昨日の食事をコピー</button><button type="button" id="v6-repeat-last">最近の食事をコピー</button><button type="button" id="v6-preset-add">定番セットを追加</button></div>
+<div class="v6-fieldrow"><label for="v6-meal-factor">食品の量</label><span class="mac-stepper"><button type="button" aria-label="量を0.1倍減らす" data-v61-step-target="v6-meal-factor" data-v61-step="-1">−</button><input id="v6-meal-factor" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="1.0" aria-label="食品の量（0.1倍刻み）"/><button type="button" aria-label="量を0.1倍増やす" data-v61-step-target="v6-meal-factor" data-v61-step="1">＋</button></span><span class="subtext">※食品メモ・最近の食事に適用</span></div>
+<div class="v6-fieldrow"><label for="v6-quick-filter">お気に入り・よく使う食品</label><select id="v6-quick-filter"><option value="">食品を選択</option></select><button class="btn tiny secondary" id="v6-quick-add" type="button">追加</button></div>
+<div class="v6-fieldrow"><label for="v6-rice-slider">お米（炊飯後）</label><input id="v6-rice-slider" type="range" min="50" max="400" step="10" value="150"/><span id="v6-rice-slider-value">150g</span><button class="btn tiny secondary" type="button" id="v6-rice-slider-open">お米入力へ</button></div>
+<div class="v6-fieldrow"><label for="v6-meal-photo">直近の食事に写真を追加（最大8枚）</label><input id="v6-meal-photo" type="file" accept="image/jpeg,image/png,image/webp" /></div>
+<div id="v6-quicklog-summary" class="subtext"></div></div>
+
+      </details><div class="section card log-summary-card">
         <div class="section-title"><h2>この日の摂取</h2><span class="small muted">食べた量と目標</span></div><div class="record-summary" id="daily-summary">—</div><div class="nudge hidden margin-top" id="mf-daily-details"></div><label class="checkline"><input id="day-complete" type="checkbox"/>この日の食事記録はすべて完了した</label><p class="subtle-note">すべて入力したら「完了」にチェック。推定消費カロリーの計算に使います。</p>
       </div>
       <div class="section card"><h2>この日の食事一覧</h2><div class="meal-list" id="meal-list"></div></div>
@@ -432,7 +432,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <p class="subtle-note">筋肉量の定義は体組成計によって異なります。体脂肪率から計算する除脂肪量とは別項目です。</p>
 <button class="btn secondary full" type="submit">体重・体脂肪率・歩数を保存</button></form></div></details>
     </section>
-    <section class="tab" data-page="targets"><div class="page-heading"><h1>週間予算</h1></div><section class="card"><h2>日別予算</h2><div class="v7-links"><button id="v7-prev">前週</button><strong id="v7-week-title"></strong><button id="v7-next">次週</button></div><p id="v7-budget-total"></p><div id="v7-dates"></div><div class="v7-links"><button id="v7-redistribute">残りの日に再配分</button><button id="v7-save-budget">日別予算を保存</button></div><div id="v7-goals-chart"></div></section><div class="v7-links"><button data-route="log">食事記録</button><button data-route="foods">食品・レシピ</button><button data-route="targets">週間予算</button></div><div class="card v6-intro"><h2>減量・維持・増量モード</h2><div class="v6-chips"><button data-v6-mode="-300">減量（−300kcal/日）</button><button data-v6-mode="0">維持（±0kcal）</button><button data-v6-mode="300">増量（＋300kcal/日）</button></div><p class="subtext">週平均の差分を変更。個別設定済みの週は維持されます。</p></div><div class="card v6-intro"><h2>週の残りを賢く配分</h2><div id="v6-week-status" class="v6-box"></div><div id="v6-week-forecast" class="v6-box"></div><div class="v6-chips"><button type="button" id="v6-distribute">未確定の日へ均等配分</button><button type="button" id="v6-weekend">平日・休日で傾斜配分</button><button type="button" id="v6-week-relax">この週だけ＋1,400kcal</button></div><p class="subtext">予定済みの外食日は固定して配分。配分結果は下の7日間の目標を保存するまで確定しません。</p><div class="fields"><div class="field"><label>外食予定日</label><input id="v6-plan-date" type="date"/></div><div class="field"><label>予算（kcal）</label><input id="v6-plan-kcal" type="number" min="0" max="10000" placeholder="例：2500"/></div></div><div class="v6-fieldrow"><input id="v6-plan-note" type="text" maxlength="80" placeholder="例：夜ラーメン"/><button class="btn tiny" id="v6-plan-save" type="button">予定を保存</button></div><div id="v6-planned-list"></div><p class="subtext" id="v6-rollover"></p><button class="btn ghost tiny" type="button" id="v6-rollover-apply">先週の差分を今週目標へ反映（±最大1,500kcal）</button></div>
+    <section class="tab" data-page="targets"><div class="page-heading"><h1>週間予算</h1></div><details class="daily-fold"><summary>週間の予算と平均</summary><div class="weekly-content"><div id="v7-week-summary"></div></div></details><section class="card"><h2>日別予算</h2><div class="v7-links"><button id="v7-prev">前週</button><strong id="v7-week-title"></strong><button id="v7-next">次週</button></div><p id="v7-budget-total"></p><div id="v7-dates"></div><div class="v7-links"><button id="v7-redistribute">残りの日に再配分</button><button id="v7-save-budget">日別予算を保存</button></div><div id="v7-goals-chart"></div></section><div class="v7-links"><button data-route="log">食事記録</button><button data-route="foods">食品・レシピ</button><button data-route="targets">週間予算</button></div><div class="card v6-intro"><h2>減量・維持・増量モード</h2><div class="v6-chips"><button data-v6-mode="-300">減量（−300kcal/日）</button><button data-v6-mode="0">維持（±0kcal）</button><button data-v6-mode="300">増量（＋300kcal/日）</button></div><p class="subtext">週平均の差分を変更。個別設定済みの週は維持されます。</p></div><div class="card v6-intro"><h2>週の残りを賢く配分</h2><div id="v6-week-status" class="v6-box"></div><div id="v6-week-forecast" class="v6-box"></div><div class="v6-chips"><button type="button" id="v6-distribute">未確定の日へ均等配分</button><button type="button" id="v6-weekend">平日・休日で傾斜配分</button><button type="button" id="v6-week-relax">この週だけ＋1,400kcal</button></div><p class="subtext">予定済みの外食日は固定して配分。配分結果は下の7日間の目標を保存するまで確定しません。</p><div class="fields"><div class="field"><label>外食予定日</label><input id="v6-plan-date" type="date"/></div><div class="field"><label>予算（kcal）</label><input id="v6-plan-kcal" type="number" min="0" max="10000" placeholder="例：2500"/></div></div><div class="v6-fieldrow"><input id="v6-plan-note" type="text" maxlength="80" placeholder="例：夜ラーメン"/><button class="btn tiny" id="v6-plan-save" type="button">予定を保存</button></div><div id="v6-planned-list"></div><p class="subtext" id="v6-rollover"></p><button class="btn ghost tiny" type="button" id="v6-rollover-apply">先週の差分を今週目標へ反映（±最大1,500kcal）</button></div>
 <div class="section card"><h2>カロリー達成カレンダー</h2><label>表示月 <input id="v6-calendar-month" type="month"/></label><div id="v6-calendar" class="v6-calendar"></div><p class="subtext">緑＝目標以内、赤＝目標超過、グレー＝未記録。日付をタップすると食事記録を開く。</p></div>
       <div class="card"><h2>基本設定：週平均目標</h2><p class="subtext">推定消費カロリーに対して、1日あたり何 kcal の差をつけたい？ マイナスは減量方向、プラスは増量方向。</p>
         <form id="offset-form"><div class="field"><label>推定消費カロリーとの差（1日あたり）</label><div class="offset-toggle" role="group" aria-label="カロリー差のプラス・マイナス"><button type="button" id="offset-minus" aria-pressed="true">− 減量</button><button type="button" id="offset-plus" aria-pressed="false">＋ 増量</button></div><label for="goal-offset">差の大きさ</label><div class="input-shell"><input type="number" id="goal-offset" min="0" max="4000" step="1" inputmode="numeric" placeholder="150" required><span>kcal/日</span></div></div><div class="budget-preview" id="offset-preview" role="status" aria-live="polite"></div><button class="btn secondary full" type="submit">週平均目標を保存</button></form>
@@ -470,7 +470,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="field margin-top"><label for="workout-gym">店舗（自由入力）</label><div class="input-shell"><input type="text" id="workout-gym" maxlength="90" placeholder="例：○○ジム 天王寺店"></div></div>
         <div class="field margin-top"><label for="workout-note">ひとことメモ（任意）</label><div class="input-shell"><input type="text" id="workout-note" maxlength="200" placeholder="疲労感・フォーム・調子など"></div></div>
         <div class="hdivider"></div><h3>鍛えた部位と種目</h3><p class="subtext">部位が必須。種目名は空欄でもOK。1セットごとではなく「同じ重量×回数×セット数」を1行で登録します。</p>
-        <div class="fields"><div class="field"><label for="exercise-muscle">鍛えた部位</label><div class="input-shell"><select id="exercise-muscle"></select></div></div><div class="field"><label for="exercise-name">種目名（任意）</label><div class="input-shell"><input id="exercise-name" maxlength="60" placeholder="チェストプレス"></div></div></div>
+        <div class="fields"><div class="field"><label for="exercise-muscle">鍛えた部位</label><div class="input-shell"><select id="exercise-muscle"></select></div></div><div class="field"><label for="exercise-name">種目名（任意）</label><div class="input-shell"><select id="exercise-catalog" aria-label="部位別の種目候補"></select></div><div class="input-shell"><input id="exercise-name" maxlength="60" placeholder="チェストプレス"></div></div></div>
         <div class="triple-fields margin-top"><div class="field"><label for="exercise-weight">重さ（kg）</label><div class="input-shell"><input id="exercise-weight" type="number" inputmode="decimal" min="0" max="1000" step="0.5" placeholder="40"></div></div><div class="field"><label for="exercise-reps">回数 / セット</label><div class="input-shell"><input id="exercise-reps" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="10"></div></div><div class="field"><label for="exercise-sets">セット数</label><div class="input-shell"><input id="exercise-sets" type="number" inputmode="numeric" min="1" max="15" step="1" value="3"></div></div></div>
         <button type="button" class="btn secondary full" id="exercise-add">＋ 種目を今回のメニューに追加</button>
         <div class="draft-heading">今回のメニュー（保存前） <span id="draft-exercise-count">0種目</span></div><div id="workout-draft" class="workout-draft"></div>
@@ -585,7 +585,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         </details>
         <p class="subtle-note">v1/v2/v3/v4のJSONも取り込めます。筋トレも含みます。同じ日付は新しい読み込みデータが優先されます。</p>
       </div>
-      <div class="section card"><h2>パスコード・プライバシー</h2><p class="subtext">起動時にPINを要求し、10分の無操作、または他の画面に1分以上移動して戻ったときもロックします。変更機能は後日追加予定です。</p><p class="subtle-note">GitHub Pagesのページとコード自体は誰でも開けます。6桁PINによる端末内の保護であり、強固な認証やクラウド保存ではありません。</p></div>
+      <div class="section card"><h2>パスコード</h2><p>オフにすると、この端末を使う人はPINなしで記録を開けます。オンに戻すときは現在のPINを入力してください。</p><input id="confirm-lock-pin" aria-label="現在のPIN" type="password" inputmode="numeric" maxlength="6" placeholder="現在のPIN" hidden><button type="button" class="btn secondary" id="toggle-pin"></button><p id="pin-status" role="status"></p></div>
       <p class="footer">代謝ログ v7.0.0 • 無料・広告なし・端末内保存</p>
     </section>
   </main>
@@ -1137,8 +1137,38 @@ function showLock(){
  $('pin-confirm-wrap').classList.toggle('hidden',!setupMode);$('pin-confirm').required=setupMode;$('lock-submit').textContent=setupMode?'設定して始める':'ロック解除';$('lock-error').textContent='';$('lock-form').reset();
  document.body.classList.add('locked');$('app-root').setAttribute('aria-hidden','true');
 }
-async function unlock(pin,confirmPin){
- if(!/^\d{6}$/.test(pin))throw Error('6桁の数字を入力してください');
+let autoUnlock=false;
+function displayLockSetting(){
+ $('lock-now').hidden=autoUnlock;
+ $('confirm-lock-pin').hidden=!autoUnlock;
+ $('toggle-pin').textContent=autoUnlock?'PINロックをオンにする':'PINロックをオフにする';
+}
+async function togglePin(){
+ const button=$('toggle-pin');button.disabled=true;
+ try{
+  await writeQueue;
+  if(autoUnlock){
+   const pin=$('confirm-lock-pin').value;
+   if(!/^\d{6}$/.test(pin))throw Error('現在の6桁のPINを入力してください');
+   const key=await derive(pin,saltBytes);
+   try{await readSealed(localStorage.getItem(SECURE_KEY),key);}catch{throw Error('PINを確認してください');}
+   await window.V7.deviceKey('forget');
+  }else{
+   await window.V7.deviceKey('remember',secretKey);
+  }
+  autoUnlock=!autoUnlock;lastActivity=Date.now();$('confirm-lock-pin').value='';displayLockSetting();
+  $('pin-status').textContent=autoUnlock?'この端末のPINロックはオフです。':'PINロックをオンにしました。';
+ }catch(error){$('pin-status').textContent=dataErrorText(error);}finally{button.disabled=false;}
+}
+async function tryDeviceUnlock(){
+ if(setupMode)return;
+ $('lock-submit').disabled=true;
+ try{const key=await window.V7.deviceKey('read');if(key)await unlock(null,null,key);}
+ catch{/* The original PIN remains available if device storage is inaccessible. */}
+ finally{$('lock-submit').disabled=false;}
+}
+async function unlock(pin,confirmPin,deviceKey=null){
+ if(!deviceKey&&!/^\d{6}$/.test(pin))throw Error('6桁の数字を入力してください');
  if(!globalThis.crypto?.subtle)throw Error('HTTPS接続で開いてください。暗号化機能を使えません');
  if(setupMode){
   if(pin!==confirmPin)throw Error('確認用パスコードが一致しません');
@@ -1150,11 +1180,12 @@ async function unlock(pin,confirmPin){
  }else{
   const payload=localStorage.getItem(SECURE_KEY),blob=JSON.parse(payload);
   if(blob.schema!=='metabolog-secure-v2')throw Error('データ形式が不明です');
-  const salt=from64(blob.salt),k=await derive(pin,salt);
+  const salt=from64(blob.salt),k=deviceKey||await derive(pin,salt);
   let bytes;try{bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(blob.iv)},k,from64(blob.cipher));}catch(e){throw Error('パスコードが違います');}
   const loaded=JSON.parse(new TextDecoder().decode(bytes)),prepared=Safety.prepare(loaded,{sanitize,today:iso()});
   state=prepared.state;secretKey=k;saltBytes=salt;lastSecurePayload=payload;persistedSnapshot=JSON.stringify(state);persistent=true;writeGeneration++;
  }
+ autoUnlock=!!deviceKey;displayLockSetting();$('lock-form').reset();
  estimateCache=null;$('pace-deficit').value=String(Math.min(1000,Math.max(0,-state.settings.dailyOffset)));setupMode=false;document.body.classList.remove('locked');$('app-root').removeAttribute('aria-hidden');lastActivity=Date.now();
  $('entry-date').max=iso();$('entry-date').value=iso();$('food-direct-date').max=iso();$('food-direct-date').value=iso();selectedWeek=weekStart(iso());trainingWeek=weekStart(iso());resetWorkoutEditor();updateAll();fillEntry();renderRecoveryOptions();navigate('dashboard');
 }
@@ -1567,7 +1598,11 @@ function renderRecent(){const root=$('recent-list');root.innerHTML='';const rece
  };wrap.append(info,button);root.append(wrap);}
 }
 function resetWorkoutEditor(){editingWorkout=null;workoutDraft=[];v6WorkoutDraftDetails=[];$('workout-heading').textContent='トレーニングを記録';$('workout-save').textContent='この日の筋トレを保存';$('workout-cancel').classList.add('hidden');$('workout-date').max=iso();$('workout-date').value=iso();
- $('workout-time').value='18:00';$('workout-gym').value='';$('workout-note').value='';$('exercise-weight').value='';$('exercise-reps').value='';$('exercise-sets').value='3';$('exercise-name').value='';$('exercise-muscle').value='胸';renderWorkoutDraft();}
+ $('workout-time').value='18:00';$('workout-gym').value='';$('workout-note').value='';$('exercise-weight').value='';$('exercise-reps').value='';$('exercise-sets').value='3';$('exercise-name').value='';$('exercise-muscle').value='胸';updateExerciseCatalog();renderWorkoutDraft();}
+function updateExerciseCatalog(){
+ const names=window.V7.exercises[$('exercise-muscle').value]||[];
+ $('exercise-catalog').replaceChildren(new Option('種目を選ぶ',''),...names.map(name=>new Option(name,name)));
+}
 function readExercise(){const muscle=$('exercise-muscle').value,weight=int($('exercise-weight').value,0,1000),reps=int($('exercise-reps').value,1,100),sets=int($('exercise-sets').value,1,15);
  if(weight===null||reps===null||sets===null||!Training.MUSCLES.includes(muscle))return null;
  return {id:id(),muscle,name:cleanText($('exercise-name').value,60),weight,reps,sets};}
@@ -2308,14 +2343,14 @@ function wire(){wireV7();
  $('v7-pref').onclick=async()=>{v7WeekOffset=0;state.settings.weekStartDay=Number($('v7-week-start').value);state.settings.trainingDays=[...document.querySelectorAll('[data-train-day]:checked')].map(b=>Number(b.dataset.trainDay));trainingDraftPlan=null;await save();updateAll();toast('曜日を保存しました');};
  wireDataGuards();wireV6();wireV61();
  $('lock-form').addEventListener('submit',async e=>{e.preventDefault();$('lock-error').textContent='';$('lock-submit').disabled=true;$('lock-submit').textContent='確認中…';try{await unlock($('pin-field').value,$('pin-confirm').value);}catch(error){$('lock-error').textContent=dataErrorText(error);}finally{$('lock-submit').disabled=false;$('lock-submit').textContent=setupMode?'設定して始める':'ロック解除';}});
- $('lock-now').onclick=lock;
+ $('lock-now').onclick=lock;$('toggle-pin').onclick=togglePin;
  document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>navigate(btn.dataset.tab));$('go-log').onclick=()=>navigate('log');document.querySelectorAll('[data-quick-mode]').forEach(b=>b.onclick=()=>navigate('log',b.dataset.quickMode));document.querySelectorAll('[data-entry-mode]').forEach(b=>b.onclick=()=>setEntryMode(b.dataset.entryMode));$('quick-food-search').oninput=renderFoodChoices;$('entry-date').onchange=fillEntry; $('entry-prev').onclick=()=>jumpDate(-1); $('entry-next').onclick=()=>jumpDate(1);$('entry-today').onclick=()=>{$('entry-date').value=iso();fillEntry();}; $('chart-days').onchange=()=>renderWeightChart();$('history-month').onchange=renderHistory;$('history-clear').onclick=()=>{$('history-month').value='';renderHistory();}; 
  $('weight-form').onsubmit=e=>{e.preventDefault();return saveWeight();};$('meal-form').onsubmit=e=>{e.preventDefault();return saveMeal();};$('day-complete').onchange=setComplete;$('cancel-edit').onclick=resetMealForm;$('calc-meal-cal').onclick=()=>macroCalories('meal');
  $('week-prev').onclick=()=>{selectedWeek=Core.shift(selectedWeek,-7);renderWeekly();};$('week-next').onclick=()=>{selectedWeek=Core.shift(selectedWeek,7);renderWeekly();};$('week-today').onclick=()=>{selectedWeek=weekStart(iso());renderWeekly();};$('auto-weekday').onchange=changeAutoDay;$('goal-offset').oninput=renderOffsetPreview;$('offset-minus').onclick=()=>setOffsetSign(-1);$('offset-plus').onclick=()=>setOffsetSign(1); 
  $('week-plan-form').onsubmit=e=>{e.preventDefault();return saveWeekPlan();};$('week-reset').onclick=resetWeekPlan;$('offset-form').onsubmit=e=>{e.preventDefault();return saveOffset();};
  $('food-choice').onchange=syncQuickFoodButton;$('quick-add-food').onclick=quickAddFood;$('food-form').onsubmit=e=>{e.preventDefault();return saveFood();};$('calc-food-cal').onclick=()=>{macroCalories('food');foodEstimatePreview();};$('food-form').addEventListener('input',foodEstimatePreview);$('food-cancel').onclick=resetFoodForm;$('food-search').oninput=renderFoods;
  $('rice-grams').oninput=renderRice;document.querySelectorAll('[data-rice]').forEach(b=>b.onclick=()=>{$('rice-grams').value=b.dataset.rice;renderRice();});$('rice-add').onclick=addRice;
- $('exercise-muscle').innerHTML=Training.MUSCLES.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');$('exercise-add').onclick=addWorkoutExercise;$('workout-save').onclick=saveWorkout;$('workout-cancel').onclick=resetWorkoutEditor;
+ $('exercise-muscle').innerHTML=Training.MUSCLES.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');$('exercise-muscle').onchange=()=>{$('exercise-name').value='';updateExerciseCatalog();};$('exercise-catalog').onchange=e=>{$('exercise-name').value=e.target.value;};$('exercise-add').onclick=addWorkoutExercise;$('workout-save').onclick=saveWorkout;$('workout-cancel').onclick=resetWorkoutEditor;
  $('workout-history-month').onchange=renderWorkoutHistory;$('workout-history-all').onclick=()=>{$('workout-history-month').value='';renderWorkoutHistory();};
  $('training-week-prev').onclick=()=>moveTrainingWeek(-1);$('training-week-next').onclick=()=>moveTrainingWeek(1);$('training-generate').onclick=generateTrainingPlan;$('training-save-plan').onclick=saveTrainingPlan;
  $('settings-form').onsubmit=e=>{e.preventDefault();return saveBaseline();};
@@ -2327,8 +2362,8 @@ function wire(){wireV7();
  $('export-json').onclick=exportJSON;$('export-csv').onclick=exportCSV;$('restore-trigger').onclick=()=>$('import-file').click();$('import-file').onchange=e=>importJSON(e.target.files[0]);
  $('json-import-mode').onchange=previewJSONImport;$('json-import-apply').onclick=()=>applyJSONImport();$('json-import-cancel').onclick=cancelJSONImport;$('data-recovery-preview').onclick=previewRecovery;
  for(const ev of ['pointerdown','keydown','touchstart'])document.addEventListener(ev,()=>{lastActivity=Date.now();},{passive:true});
- setInterval(()=>{if(secretKey&&Date.now()-lastActivity>10*60*1000)lock();},30000);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();}else if(secretKey&&awayAt&&Date.now()-awayAt>60000)lock();});
+ setInterval(()=>{if(secretKey&&!autoUnlock&&Date.now()-lastActivity>10*60*1000)lock();},30000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();}else if(secretKey&&!autoUnlock&&awayAt&&Date.now()-awayAt>60000)lock();});
 }
 
 // v6.1 Mac-first dashboard; legacy categories are retained internally only for migration.
@@ -2427,15 +2462,58 @@ function v63RenderBalance(){
  $('v63-balance-svg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="カロリー差の日別推移。青は摂取と目標の差、橙は摂取と推定消費の差。単位 kcal。">${axes}${series}${labels}</svg>`;
 }
 
+function renderWeekGauges(dates,logs,today){
+ const headers=dates.map(date=>{
+  const weekday='日月火水木金土'[new Date(date+'T12:00:00').getDay()];
+  return '<th scope="col" '+(date===today?'class="gauge-today" aria-current="date"':'')+'>'+weekday+'</th>';
+ });
+ const metrics=[
+  ['cal','kcal','カロリー','kcal',null],
+  ['p','P','タンパク質','g','proteinGoalG'],
+  ['f','F','脂質','g','dietaryFatGoalG'],
+  ['c','C','炭水化物','g','carbGoalG']
+ ];
+ const rows=metrics.map(([key,label,name,unit,setting])=>{
+  const goals=dates.map(date=>setting?state.settings[setting]:getDayGoal(date).value);
+  const amounts=logs.map(entry=>{
+   if(key==='cal')return entry.calories;
+   if(!entry.meals.length)return entry.complete&&entry.calories===0?0:null;
+   if(entry.meals.some(meal=>!Number.isFinite(meal[key])))return null;
+   return entry.meals.reduce((sum,meal)=>sum+meal[key],0);
+  });
+  function cell(goal,amount,caption,todayCell){
+   const left=goal==null||amount==null?null:goal-amount;
+   const fill=left===null||goal<=0?0:Math.max(0,Math.min(100,left/goal*100));
+   const value=left===null?'—':String(Math.round(left));
+   const desc=caption+' '+name+' '+(left===null?'算出不可':left<0?'超過 '+precise(-left)+unit:'残り '+precise(left)+unit);
+   return '<td class="'+(todayCell?'gauge-today':'')+'" aria-label="'+desc+'" title="'+desc+'"><span>'+value+'</span><i class="mini-gauge" style="--fill:'+fill+'%"></i></td>';
+  }
+  const recorded=logs.map(entry=>entry.meals.length>0||entry.calories!=null);
+  const cells=dates.map((date,i)=>cell(goals[i],date===today&&!recorded[i]?0:amounts[i],date,date===today));
+  const known=amounts.every((amount,i)=>amount!==null||!recorded[i]);
+  const total=known?amounts.reduce((sum,amount)=>sum+(amount??0),0):null;
+  cells.push(cell(goals.every(Number.isFinite)?goals.reduce((a,b)=>a+b,0):null,total,'週合計',false));
+  return '<tr data-nutrient="'+key+'"><th scope="row" title="'+name+'">'+label+'</th>'+cells.join('')+'</tr>';
+ });
+ $('weekly-gauges').innerHTML='<thead><tr><td></td>'+headers.join('')+'<th scope="col">週計</th></tr></thead><tbody>'+rows.join('')+'</tbody>';
+}
 function renderV7Week(){
  const today=iso(),first=Core.shift(today,-((new Date(today+'T12:00:00').getDay()-(state.settings.weekStartDay??1)+7)%7));
  const dates=Array.from({length:7},(_,i)=>Core.shift(first,i)),logs=dates.map(getEntry),done=logs.filter(r=>r.complete&&r.calories!==null);
+ renderWeekGauges(dates,logs,today);
  const budget=dates.reduce((a,d)=>a+getDayGoal(d).value,0),spent=logs.reduce((a,r)=>a+(r.calories??0),0);
  const mean=done.length?done.reduce((a,r)=>a+r.calories,0)/done.length:null;
  const stats=v63BalanceRows(state.entries,state.macroFactor.metrics,state.settings,today,Number(today.slice(-2))>7?Number(today.slice(-2)):7).filter(r=>r.actual!==null);const balance=from=>{const a=stats.filter(r=>r.date>=from);return a.length?'目標差 '+fmt(a.reduce((n,r)=>n+r.goalGap,0))+' ／ 消費差 '+fmt(a.reduce((n,r)=>n+r.energyGap,0))+' kcal（'+a.length+'日）':'—';};const summary=['週間収支 '+balance(first)+' ／ 月間収支 '+balance(today.slice(0,8)+'01'),nice(first)+'〜'+nice(dates[6])+'　残り予算 '+fmt(budget-spent)+' kcal（記録分を反映）','平均摂取 '+(mean===null?'—':fmt(mean)+' kcal')+' ／ 完了 '+done.length+'日'];
  if(mean!==null){const daily=mean-currentEstimate();summary.push('推定体重変化　週 '+precise(daily*7/7700)+' kg ／ 月 '+precise(daily*30.44/7700)+' kg');}
  const weight=v6Weights(3650).at(-1)?.value,meals=getEntry(today).meals;if(weight&&meals.length&&meals.every(m=>Number.isFinite(m.p)))summary.push('今日のタンパク質 '+precise(meals.reduce((n,m)=>n+m.p,0)/weight)+' g/kg');for(const key of ['p','f','c']){const valid=done.filter(r=>r.meals.length&&r.meals.every(m=>Number.isFinite(m[key])));summary.push(key.toUpperCase()+'平均 '+(valid.length?precise(valid.reduce((a,r)=>a+r.meals.reduce((b,m)=>b+m[key],0),0)/valid.length)+' g':'—')+'（'+valid.length+'日）');}
- $('v7-week-summary').textContent=summary.join('\n');$('v7-week-start').value=String(state.settings.weekStartDay??1);
+ $('v7-week-summary').replaceChildren(...summary.map(line=>{
+  const row=document.createElement('div');
+  row.textContent=line;
+  const nutrient=/^([PFC])平均/.exec(line);
+  row.dataset.nutrient=nutrient?nutrient[1].toLowerCase():'cal';
+  return row;
+ }));
+ $('v7-week-start').value=String(state.settings.weekStartDay??1);
  document.querySelectorAll('[data-train-day]').forEach(b=>b.checked=state.settings.trainingDays?.includes(Number(b.dataset.trainDay))??false);
 }
 function v61RenderDashboard(){renderV7Week();
@@ -2547,7 +2625,7 @@ function wireV61(){
  $('meal-category').value='その他';$('quick-category').value='その他';$('rice-category').value='その他';$('recent-category').value='その他';$('food-direct-category').value='その他';
 }
 
-function init(){wire();selectedWeek=weekStart(iso());$('now-date').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short'}).format(new Date());renderRice();showLock();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').then(reg=>{const notice=()=>{if(reg.waiting){$('v7-update').hidden=false;$('v7-update').onclick=async()=>{await writeQueue;navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});reg.waiting?.postMessage('activate');};}};notice();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',notice));}).catch(()=>toast('オフライン準備に失敗しました'));}
+function init(){wire();selectedWeek=weekStart(iso());$('now-date').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short'}).format(new Date());renderRice();showLock();tryDeviceUnlock();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').then(reg=>{const notice=()=>{if(reg.waiting){$('v7-update').hidden=false;$('v7-update').onclick=async()=>{await writeQueue;navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});reg.waiting?.postMessage('activate');};}};notice();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',notice));}).catch(()=>toast('オフライン準備に失敗しました'));}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>

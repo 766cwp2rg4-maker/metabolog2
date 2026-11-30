@@ -46,5 +46,36 @@ window.V7 = (() => {
     });
     return {version:4,entries,settings:{dailyGoals}};
   }
-  return {parseCSV,importCSV};
+  const exercises = {
+    '胸': ['ベンチプレス','ダンベルプレス','インクラインプレス','チェストプレス','ペックフライ','ケーブルクロスオーバー','プッシュアップ'],
+    '背中': ['ラットプルダウン','懸垂','シーテッドロウ','ワンハンドロウ','ベントオーバーロウ','ストレートアームプルダウン'],
+    '肩': ['ショルダープレス','アーノルドプレス','サイドレイズ','フロントレイズ','リアレイズ','フェイスプル'],
+    '脚（前）': ['スクワット','ゴブレットスクワット','フロントスクワット','レッグプレス','レッグエクステンション','スプリットスクワット','ステップアップ'],
+    '脚（後）・臀部': ['ルーマニアンデッドリフト','レッグカール','ヒップスラスト','グルートブリッジ','ケーブルキックバック','ヒップアブダクション'],
+    '腕（二頭）': ['ダンベルカール','バーベルカール','ハンマーカール','プリーチャーカール','ケーブルカール'],
+    '腕（三頭）': ['プッシュダウン','オーバーヘッドエクステンション','ライイングエクステンション','キックバック','ナロープッシュアップ'],
+    '腹筋・体幹': ['クランチ','リバースクランチ','デッドバグ','バードドッグ','パロフプレス','ハンギングニーレイズ'],
+    'ふくらはぎ': ['スタンディングカーフレイズ','シーテッドカーフレイズ','片脚カーフレイズ','レッグプレスカーフレイズ'],
+    'その他': ['バーピー','スラスター','ケトルベルスイング','ベアクロール']
+  };
+
+  // Only the non-exportable CryptoKey is remembered. The encrypted records stay in their original store.
+  async function deviceKey(action, key) {
+    const db = await new Promise((resolve,reject)=>{
+      const request=indexedDB.open('metabolog.device-lock',1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('keys');
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    try {
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('keys',action==='read'?'readonly':'readwrite');
+        const store=tx.objectStore('keys');
+        const request=action==='read'?store.get('unlock'):action==='remember'?store.put(key,'unlock'):store.delete('unlock');
+        tx.oncomplete=()=>resolve(request.result);
+        tx.onabort=()=>reject(tx.error||Error('端末のロック設定を保存できません'));
+      });
+    } finally {db.close();}
+  }
+  return {parseCSV,importCSV,exercises,deviceKey};
 })();
