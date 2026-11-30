@@ -1,11 +1,16 @@
-const VERSION='metabolog-cache-v6.3.1';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(names=>Promise.all(names.filter(n=>n.startsWith('metabolog-cache-')&&n!==VERSION).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{
- if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;
- // Always prefer fresh HTML for update; cached offline fallback.
- if(e.request.mode==='navigate'||new URL(e.request.url).pathname.endsWith('/index.html')){
-   e.respondWith(fetch(e.request).then(r=>{if(r.ok){const clone=r.clone();caches.open(VERSION).then(c=>c.put('./index.html',clone));}return r;}).catch(()=>caches.match('./index.html')));
- }else{e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(r=>{if(r.ok){const clone=r.clone();caches.open(VERSION).then(c=>c.put(e.request,clone));}return r;})));}
+const PREFIX='metabolog-asset:'+self.registration.scope+':';
+const VERSION=PREFIX+'7.0.2';
+const ASSETS=['./','./index.html','./data-safety.js','./v7.js','./v7.css','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'}))))));
+self.addEventListener('message',event=>{if(event.data==='activate')event.waitUntil(self.skipWaiting());});
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==VERSION)await caches.delete(key);
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+ if(event.request.method!=='GET')return;
+ const url=new URL(event.request.url);
+ const entry=ASSETS.find(path=>new URL(path,self.registration.scope).pathname===url.pathname);
+ if(url.origin!==self.location.origin||!entry)return;
+ event.respondWith(caches.open(VERSION).then(async cache=>await cache.match(entry)||fetch(event.request)));
 });
