@@ -1,0 +1,226 @@
+import {makeSheetsClient} from './sheets.js';
+import {verifiedArchive} from './archive.js';
+import {eventColumns,replay} from './journal.js';
+import {labFoodRecords} from './meal-preview.js';
+import {mergeLabMeal} from './lab-meal-store.js';
+import {deliverPhoneMeal,originalMeal,resolvePhoneEdit} from './phone-outbox.js';
+import {reviewFoods} from './food-review.js';
+import {applyTracker} from './tracker-sync.js';
+import {referenceRows,shareReference} from './app-snapshot.js';
+export {queuePhoneMeal,queuePhoneEdit} from './phone-outbox.js';
+
+export async function readPhoneArchive(client,id){
+  const file=await client.archiveMetadata(id);
+  const source=file.appProperties?.metabologInbox;
+  if(typeof source!=='string'||!/^[-\w]+$/.test(source))throw Error('確定用シートのURLを確認してください');
+  const [header,...rows]=await verifiedArchive(client,source,id);
+  if(JSON.stringify(header)!==JSON.stringify(eventColumns))throw Error('確定履歴の見出しが一致しません');
+  const history=replay(rows);
+  if(history.issues.length)throw Error('確定履歴に競合があります');
+  return {source,rows,records:labFoodRecords(history.records),stalePhoneEdits:history.stalePhoneEdits};
+}
+
+export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneEdits},today){
+  if(state.foodSyncInbox && state.foodSyncInbox!==source)throw Error('登録済みの受付用シートと異なります');
+  const receipts=Object.keys(state.labOtherReceipts??{});
+  if(state.labMealReceipt)receipts.push('demo-rice');
+  const ids=new Set(records.map(r=>r.id));
+  if(receipts.some(id=>!ids.has(id)))throw Error('以前に保存した食事の履歴が欠けています');
+  let next=tracker?applyTracker(state,tracker,today):state;
+  for(const item of state.phoneOutbox??[]){
+    if(item.source!==source)throw Error('送信待ちの受付先が一致しません');
+    if(!ids.has(item.row[2]))continue;
+    if(item.row[4]==='replace'){
+      if(stalePhoneEdits?.has(item.row[0])||!rows.some(row=>JSON.stringify(row)===JSON.stringify(item.row)))continue;
+      if(next===state)next=structuredClone(state);
+      next.phoneOutbox=next.phoneOutbox.filter(p=>p.row[0]!==item.row[0]);
+      continue;
+    }
+    if(!rows.some(row=>JSON.stringify(row)===JSON.stringify(item.row)))throw Error('確定した食事が送信内容と異なります');
+    originalMeal(state,item);
+    if(next===state)next=structuredClone(state);
+    const entry=next.entries[item.date];
+    entry.meals=entry.meals.filter(m=>m.id!==item.meal.id);
+    entry.calories=entry.meals.length?entry.meals.reduce((sum,m)=>sum+m.calories,0):null;
+    if(!entry.meals.length)entry.complete=false;
+    next.phoneOutbox=next.phoneOutbox.filter(p=>p.row[0]!==item.row[0]);
+  }
+  next=records.reduce((candidate,r)=>mergeLabMeal(candidate,source,r,today),next);
+  const bases=Object.fromEntries(records.map(r=>[r.id,{rev:r.rev,deleted:r.deleted,payload:r.payload}]));
+  if(JSON.stringify(bases)!==JSON.stringify(next.phoneMealBases))return {...next,phoneMealBases:bases};
+  return next;
+}
+
+export function setupPhone({session,apply,current,commit,preview}){
+  const release=document.querySelector('meta[name="metabolog-phone-stage"]')?.content==='release';
+  const panel=document.createElement('details');
+  panel.className='card';
+  panel.innerHTML='<summary>iPhone試験版・確定した食事を受信</summary><label>ウェブ用OAuthクライアントID<input id="phone-client"></label><label>確定用シートのURL<input id="phone-file" type="url"></label><button class="btn" id="phone-sync">Googleで認証して受信</button><p role="status" id="phone-status"></p>';
+  if(release){
+    panel.querySelector('summary').textContent='AI管理・ChatGPTの記録を反映';
+    panel.querySelector('#phone-file').previousSibling.textContent='Ver.8専用の受付用シートURL（初回は空欄で作成）';
+  }
+  document.querySelector('#app-root header').after(panel);
+  const clientId=panel.querySelector('#phone-client'),file=panel.querySelector('#phone-file'),
+    button=panel.querySelector('button'),status=panel.querySelector('[role=status]');
+  clientId.value=localStorage.getItem('phone.client')??'';
+  file.value=localStorage.getItem('phone.file')??'';
+  const fileKey=release?'foodSync.file':'phone.file';
+  file.value=localStorage.getItem(fileKey)??'';
+  const auto=document.createElement('input'),notes=document.createElement('p'),syncTime=document.createElement('small');
+  const share=document.createElement('input');
+  function refreshNotes(){
+    if(!release)return;
+    const latest=Object.values(current().aiNotes??{}).sort((a,b)=>b.date.localeCompare(a.date));
+    notes.style.whiteSpace='pre-wrap';
+    notes.textContent=latest.map(n=>n.date+' '+n.type+'\n'+n.summary).join('\n\n');
+  }
+  if(release){
+    const autoLabel=document.createElement('label');auto.type='checkbox';
+    auto.checked=localStorage.getItem('foodSync.auto')==='1';
+    auto.onchange=()=>localStorage.setItem('foodSync.auto',auto.checked?'1':'0');
+    autoLabel.append(auto,' アプリを開いている間、新しい食事を自動反映');
+    const privacy=document.createElement('p');
+    privacy.textContent='同期した項目はGoogle Driveの受付シートに保存され、共有したアカウントから読めます。確認と確定は普段使う1台で行ってください。';
+    const shareLabel=document.createElement('label');share.type='checkbox';
+    shareLabel.append(share,' 同期時に端末の食事・身体・筋トレ・目標の全履歴をChatGPTにも共有');
+    share.checked=!!file.value&&file.value===localStorage.getItem('foodSync.shareReference');
+    file.addEventListener('input',()=>{share.checked=false;});
+    share.onchange=()=>{
+      if(share.checked&&(!file.value||!confirm('全日付の食事・体重・体脂肪・歩数・筋トレ・店舗・目標の参照用コピーを受付シートに追加します。シートを共有した相手が読めます。続けますか？')))share.checked=false;
+      localStorage.setItem('foodSync.shareReference',share.checked?file.value:'');
+    };
+    panel.append(privacy,autoLabel,shareLabel,syncTime,notes);panel.addEventListener('toggle',refreshNotes);
+    syncTime.textContent=localStorage.getItem('foodSync.last')??'未同期';
+    const help=document.createElement('details'),title=document.createElement('summary'),prompt=document.createElement('textarea');
+    title.textContent='通常のChatGPTに送る文章';
+    prompt.readOnly=true;prompt.rows=7;prompt.style.width='100%';prompt.setAttribute('aria-label',title.textContent);
+    help.append(title,prompt);panel.append(help);
+    const refresh=()=>{
+      prompt.value=file.value.trim()?
+        '代謝ログの食事受付シート '+file.value.trim()+' の change_logs を使ってください。食べたと明言した食事だけを記録し、相談や見積もりは記録しません。対象・量・栄養値が不明なら確認してください。操作前に履歴を読み、既存行を保持し、A:Hに op_id（新規UUID）, food_logs, record_id（新規はmeal-と小文字UUID、訂正は同じID）, base_rev（新規0、訂正は現在版）, action（create/replace/delete/restore）, chatgpt, UTCのISO日時, payload_json を1行追記してください。payloadはdate（YYYY-MM-DD）, name, grams, kcal, p, f, c, alcohol（不明な任意栄養値はnull）, timeを含むJSON、deleteはnullです。訂正では指定された項目だけを変え、再取得して重複と反映値を確認してください。':
+        '初回のGoogle認証とシート作成が済むと、ここに送信用の文章が表示されます。';
+      if(file.value.trim())prompt.value+='\n身体記録はentity=body_logs、ID=body-YYYY-MM-DD、payload={date,weight,bodyFat}（測った項目のみ）。筋トレはworkout_logs、ID=workout-と小文字UUID、{date,time,gym,note,exercises:[{name,muscle,weight,reps,sets,kind}]}。muscleは胸、背中、肩、脚（前）、脚（後）・臀部、腕（二頭）、腕（三頭）、腹筋・体幹、ふくらはぎ、その他。kindはmainかwarmup。週間予算はdaily_plans、ID=week-と開始日、{date,goals:[開始日から順に7日分のkcal]}。PFC目標はnutrition_goals、ID=pfc-current、{p,f,c}。計画と週間分析はdiet_plansまたはweekly_reports、ID=plan-またはreport-と日付、{date,summary}。既存の最新版を読み、明示された変更だけを追記する。';
+    };
+    const updatePrompt=()=>{refresh();if(file.value.trim())prompt.value+='\nアプリから共有された全履歴はapp_snapshotsの最後のcomplete行直前の指定件数を参照してください。これは参照専用です。受付履歴と重なる食事を合算せず、変更はchange_logsで管理してください。';};
+    help.ontoggle=updatePrompt;file.addEventListener('input',updatePrompt);refresh();
+  }
+  let busy=false,credentials=null,queuedDuringSync=false;
+  const comparison=document.createElement('section');
+  panel.append(comparison);
+  function showConflict(item,remote,key){
+    comparison.replaceChildren();panel.open=true;
+    const labels={date:'記録日',name:'食品',grams:'重量（g）',kcal:'カロリー',p:'P',f:'F',c:'C',alcohol:'アルコール',time:'時刻'};
+    const draft=JSON.parse(item.row[7]);
+    const table=document.createElement('table');
+    for(const cells of [['項目','iPhoneの訂正案','シートの最新'],...Object.entries(labels).map(([k,label])=>
+      [label,draft[k]??'—',remote.deleted?'削除済み':remote.payload[k]??'—'])]){
+      const tr=table.insertRow();for(const value of cells)tr.insertCell().textContent=value;
+    }
+    comparison.append(table);
+    for(const keep of [false,true]){
+      if(keep&&remote.deleted)continue;
+      const choice=document.createElement('button');choice.className='btn';
+      choice.textContent=keep?'iPhoneで変更した項目を最新版に適用':'シートの更新を採用';
+      choice.onclick=async()=>{
+        if(busy||key!==session())return;
+        try{
+          await commit(state=>resolvePhoneEdit(state,item,remote,keep),key);
+          comparison.replaceChildren();status.textContent=keep?'訂正案を更新しました':'端末の訂正案を取り下げました。PCでの確定後に反映されます。';
+          await receive(false);
+        }catch(error){status.textContent=error.message;}
+      };
+      comparison.append(choice);
+    }
+  }
+  const fields=document.createElement('fieldset');
+  fields.innerHTML='<legend>試験用シートへの送信</legend><label><input id="phone-send-meal" type="checkbox"> この食事を受付用シートに送る</label><label>重量（g）<input id="phone-grams" type="number" inputmode="decimal" min="0.1" step="any"></label>';
+  if(release)fields.querySelector('legend').textContent='ChatGPTとの食事同期';
+  document.querySelector('#meal-save').before(fields);
+  async function receive(manual){
+    const key=session();
+    if(!key||busy)return;
+    if(!navigator.onLine){status.textContent='オフラインです。保存済みの食事は食事タブで確認できます。';return;}
+    let id=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([-\w]+)(?:\/|$)/.exec(file.value.trim())?.[1];
+    const cid=clientId.value.trim();
+    if((!id&&(!release||file.value.trim()||!manual))||!/^[-\w]+\.apps\.googleusercontent\.com$/.test(cid)){
+      if(manual)status.textContent='クライアントIDと確定用シートのURLを入力してください。';return;
+    }
+    busy=true;button.disabled=true;
+    try{
+      if(credentials?.key!==key||credentials.cid!==cid||credentials.expires<=Date.now())credentials=null;
+      if(!credentials){
+        if(!manual){status.textContent='再接続しました。認証して最新の記録を受信してください。';return;}
+        if(!window.google?.accounts?.oauth2){
+          await new Promise((resolve,reject)=>{
+            const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';
+            script.onload=resolve;script.onerror=()=>reject(Error('Google認証を読み込めません'));document.head.append(script);
+          });
+          status.textContent='準備できました。もう一度「Googleで認証して受信」を押してください。';return;
+        }
+        const token=await new Promise((resolve,reject)=>window.google.accounts.oauth2.initTokenClient({
+          client_id:cid,scope:'https://www.googleapis.com/auth/drive.file',include_granted_scopes:false,
+          callback:r=>r.access_token?resolve(r):reject(Error('認証が完了しませんでした')),
+          error_callback:()=>reject(Error('認証画面を閉じました'))
+        }).requestAccessToken());
+        if(session()!==key)return;
+        credentials={key,cid,client:makeSheetsClient(token.access_token),expires:Date.now()+Number(token.expires_in)*1000-30000};
+      }
+      if(!id){
+        if(current().foodSyncInbox)throw Error('設定済みの受付用シートのURLを入力してください');
+        if(!confirm('Google Driveに食事同期用のシートを新規作成しますか？'))return;
+        id=(await credentials.client.create('代謝ログ Ver.8 記録受付')).spreadsheetId;
+        file.value='https://docs.google.com/spreadsheets/d/'+id+'/edit';
+        localStorage.setItem(fileKey,file.value);
+      }
+      const snapshot=release?await navigator.locks.request('food-sync-'+id,()=>reviewFoods(credentials.client,localStorage,id,
+        candidate=>{if(session()!==key)throw Error('ロックを解除してください');preview(candidate);},
+        (details,rows)=>(auto.checked&&rows.every(r=>r[1]==='food_logs'&&r[4]==='create'))||
+          (manual&&confirm('代謝ログに反映しますか？\n'+details)))):await readPhoneArchive(credentials.client,id);
+      if(session()!==key)return;
+      await apply(snapshot,key);
+      if(session()!==key)return;
+      const items=current().phoneOutbox??[];
+      if(items.length){
+        await navigator.locks.request('phone-outbox-'+snapshot.source,async()=>{
+          for(const item of items){
+            const ready=()=>session()===key && item.source===snapshot.source &&
+              current().phoneOutbox?.some(p=>p.row[0]===item.row[0]) &&
+              (item.row[4]==='replace'||!!originalMeal(current(),item));
+            if(!ready())throw Error('送信先またはロック状態を確認してください');
+            await deliverPhoneMeal(credentials.client,item,ready,snapshot.rows);
+          }
+        });
+      }
+      if(session()!==key)return;
+      if(release&&share.checked&&localStorage.getItem('foodSync.shareReference')===file.value){
+        await navigator.locks.request('reference-'+id,()=>shareReference(credentials.client,id,referenceRows(current()),()=>session()===key&&share.checked));
+      }
+      if(session()!==key)return;
+      localStorage.setItem('phone.client',cid);localStorage.setItem(fileKey,file.value.trim());
+      if(release){
+        refreshNotes();syncTime.textContent='最終同期 '+new Date().toLocaleString('ja-JP');
+        localStorage.setItem('foodSync.last',syncTime.textContent);
+      }
+      status.textContent='受信済み：食事 '+snapshot.records.filter(r=>!r.deleted).length+'件'+(release?'、その他の記録 '+snapshot.tracker.filter(r=>!r.deleted).length+'件':'')+(items.length?(release?'。送信済み。「Googleで認証して受信」で確定 ':'。受付済み・PCでの確定待ち ')+items.length+'件':'');
+      comparison.replaceChildren();
+    }catch(error){if(error.status===401)credentials=null;if(key===session()){
+      status.textContent=error.message;if(error.item&&error.remote)showConflict(error.item,error.remote,key);
+    }}
+    finally{
+      busy=false;button.disabled=false;
+      if(queuedDuringSync){queuedDuringSync=false;queueMicrotask(()=>receive(false));}
+    }
+  }
+  button.onclick=()=>receive(true);
+  if(release){
+    const refresh=()=>{if(!document.hidden&&auto.checked&&credentials&&session()&&!comparison.childElementCount)receive(false);};
+    document.addEventListener('visibilitychange',refresh);setInterval(refresh,60000);
+  }
+  window.addEventListener('online',()=>receive(false));
+  window.addEventListener('phone-meal-queued',()=>{
+    if(busy)queuedDuringSync=true;
+    else receive(false);
+  });
+  return ()=>{credentials=null;status.textContent='';notes.textContent='';comparison.replaceChildren();};
+}
