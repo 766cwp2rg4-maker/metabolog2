@@ -2369,15 +2369,19 @@ function wireV6(){
 }
 
 let v7WeekOffset=0;
-function calendarWeek(){
+function calendarWeek(offset=v7WeekOffset){
  const today=iso(),start=state.settings.weekStartDay??1;
- return Core.shift(today,7*v7WeekOffset-((new Date(today+'T12:00:00').getDay()-start+7)%7));
+ return Core.shift(today,7*offset-((new Date(today+'T12:00:00').getDay()-start+7)%7));
 }
 function v7Planner(){
  const first=calendarWeek(),dates=Array.from({length:7},(_,i)=>Core.shift(first,i));
  $('v7-week-title').textContent=nice(first)+' 〜 '+nice(dates[6]);
  $('v7-dates').innerHTML=dates.map(d=>'<div class="v7-day"><label for="budget-'+d+'">'+nice(d)+'</label><button type="button" data-step="-50" aria-label="50 kcal減らす">−</button><input type="number" min="0" max="10000" id="budget-'+d+'" data-budget="'+d+'" value="'+getDayGoal(d).value+'"><button type="button" data-step="50" aria-label="50 kcal増やす">＋</button></div>').join('');
  $('v7-dates').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const input=b.parentElement.querySelector('input');input.value=Math.min(10000,Math.max(0,Number(input.value)+Number(b.dataset.step)));});
+ for(const d of dates){
+   const habit=state.habitPlans?.[d];
+   if(habit){const note=document.createElement('small');note.style.display='block';note.textContent=habit;$('budget-'+d).labels[0].append(note);}
+ }
  const rows=dates.map(date=>({date,value:getDayGoal(date).value}));
  $('v7-budget-total').textContent='週間目標 '+fmt(rows.reduce((n,r)=>n+r.value,0))+' kcal ／ 実績 '+fmt(dates.reduce((n,d)=>n+(getEntry(d).calories??0),0))+' kcal（記録分）';v6Plot('v7-goals-chart',[{name:'目標',values:rows},{name:'摂取（記録日）',values:dates.filter(d=>getEntry(d).calories!==null).map(date=>({date,value:getEntry(date).calories}))}],'kcal');
 }
@@ -2769,6 +2773,10 @@ function init(){
    const release=document.querySelector('meta[name="metabolog-phone-stage"]').content==='release';
    import('./phone.js').then(({setupPhone,applyPhoneArchive,queuePhoneMeal,queuePhoneEdit})=>{preparePhoneEdit=queuePhoneEdit;preparePhoneMeal=queuePhoneMeal;clearPhoneSession=setupPhone({
      session:()=>secretKey,current:()=>state,
+     nextWeekPlan:()=>Array.from({length:7},(_,i)=>{
+       const day=Core.shift(calendarWeek(1),i);
+       return {day,goal:getDayGoal(day).value,habit:state.habitPlans?.[day]??''};
+     }),
      preview:async(snapshot,key)=>{
        await writeQueue;
        if(secretKey!==key||importBusy)throw Error('保存またはロック状態が変わりました。再度受信してください');

@@ -49,10 +49,17 @@ function fields(record,today){
   }
   if(table==='daily_plans'){
     if(id!=='week-'+day||!Array.isArray(p.goals)||p.goals.length!==7)throw Error('週開始日と7日分の予算を確認してください');
-    return p.goals.map((v,i)=>{
+    if(p.habits!==undefined&&(!Array.isArray(p.habits)||p.habits.length!==7||
+      p.habits.some(note=>typeof note!=='string'||note.length>200)))throw Error('習慣予定は開始日から7日分、各200文字以内で指定してください。予定のない日は空文字です');
+    const values=[];
+    p.goals.forEach((v,i)=>{
       const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);
-      return ['dailyGoals',d.toISOString().slice(0,10),number(v,0,10000,true)];
+      const key=d.toISOString().slice(0,10);
+      values.push(['dailyGoals',key,number(v,0,10000,true)]);
+      if(p.habits?.[i]?.trim())values.push(['habitPlans',key,p.habits[i].trim()]);
     });
+    if(p.total!==undefined&&p.total!==p.goals.reduce((sum,v)=>sum+v,0))throw Error('週間予算の合計と7日分の配分が一致しません');
+    return values;
   }
   if(table==='workout_logs'){
     if(!/^[a-zA-Z0-9_-]{1,90}$/.test(id)||['constructor','prototype','__proto__'].includes(id))

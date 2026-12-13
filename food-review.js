@@ -26,6 +26,14 @@ export async function reviewFoods(client,storage,source,preview,accept){
     const verbs={create:'追加',replace:'訂正',delete:'削除',restore:'復元'};
     const details=review.added.map(row=>{
       const food=JSON.parse(row[7]);
+      if(row[1]==='daily_plans'&&food&&Array.isArray(food.goals)&&food.goals.length===7&&
+         /^\d{4}-\d\d-\d\d$/.test(food.date)&&Number.isFinite(Date.parse(food.date))){
+        const lines=food.goals.map((goal,i)=>{
+          const day=new Date(food.date+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+i);
+          return day.toISOString().slice(0,10)+'　'+goal+' kcal'+(food.habits?.[i]?'　'+food.habits[i]:'');
+        });
+        return '週間予算 '+verbs[row[4]]+'　合計 '+food.goals.reduce((sum,v)=>sum+v,0)+' kcal\n'+lines.join('\n');
+      }
       if(row[1]!=='food_logs')return cloudTypes[row[1]]+' '+verbs[row[4]]+'　'+row[2]+' '+(food?JSON.stringify(food):'');
       return verbs[row[4]]+'　'+(food?food.date+' '+food.name+(food.grams==null?'':' '+food.grams+' g')+'・'+food.kcal+' kcal　P '+(food.p??'—')+' / F '+(food.f??'—')+' / C '+(food.c??'—'):row[2]);
     });

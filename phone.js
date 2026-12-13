@@ -59,7 +59,7 @@ export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneE
   return next;
 }
 
-export function setupPhone({session,apply,current,commit,preview}){
+export function setupPhone({session,apply,current,commit,preview,nextWeekPlan}){
   const release=document.querySelector('meta[name="metabolog-phone-stage"]')?.content==='release';
   const panel=document.createElement('details');
   panel.className='card';
@@ -76,6 +76,7 @@ export function setupPhone({session,apply,current,commit,preview}){
   const fileKey=release?'foodSync.file':'phone.file';
   file.value=localStorage.getItem(fileKey)??'';
   const auto=document.createElement('input'),notes=document.createElement('p'),syncTime=document.createElement('small');
+  const planHelp=document.createElement('details'),planText=document.createElement('textarea');
   const share=document.createElement('input');
   function refreshNotes(){
     if(!release)return;
@@ -112,6 +113,31 @@ export function setupPhone({session,apply,current,commit,preview}){
     };
     const updatePrompt=()=>{refresh();if(file.value.trim())prompt.value+='\nアプリから共有された全履歴はapp_snapshotsの最後のcomplete行直前の指定件数を参照してください。これは参照専用です。受付履歴と重なる食事を合算せず、変更はchange_logsで管理してください。';};
     help.ontoggle=updatePrompt;file.addEventListener('input',updatePrompt);refresh();
+    const planTitle=document.createElement('summary'),copy=document.createElement('button');
+    planTitle.textContent='来週の習慣と予算をGPTに相談';
+    planText.readOnly=true;planText.rows=7;planText.style.width='100%';planText.setAttribute('aria-label',planTitle.textContent);
+    copy.type='button';copy.className='btn';copy.textContent='相談文をコピー';
+    planHelp.append(planTitle,planText,copy);
+    document.querySelector('#v7-budget-total').before(planHelp);
+    const preparePlan=()=>{
+      const days=nextWeekPlan(),sheet=current().foodSyncInbox;
+      copy.disabled=!sheet||!session();
+      if(copy.disabled){planText.value='先に「AI管理・ChatGPTの記録を反映」で受付用シートを接続してください。';return;}
+      const start=days[0].day,id='week-'+start;
+      planText.value=[
+        '来週（'+start+'〜'+days[6].day+'）の習慣予定とカロリー予算を一緒に計画してください。まず外食・運動・仕事などの予定と希望を聞いてください。',
+        '現在の日別予算は次のとおりです。週合計は'+days.reduce((sum,d)=>sum+d.goal,0)+' kcalです。',
+        ...days.map(d=>d.day+' '+d.goal+' kcal'+(d.habit?'　'+d.habit:'')),
+        '日付・予定・配分を7日分と週合計で提案し、私が反映を指示するまで相談だけにしてください。未来の食事や筋トレの実績は登録しません。',
+        '反映先 https://docs.google.com/spreadsheets/d/'+sheet+'/edit の change_logs を再読込してください。entity=daily_plans、record_id='+id+'。payload_jsonはdate="'+start+'"、goalsは開始日順の7整数（各0〜10000 kcal）、habitsは同じ順の7文字列（各200文字以内、予定なしは空文字）、totalはgoalsの合計です。',
+        '既存行を保持し、同じ案なら追記不要です。A:H に新規UUID、daily_plans、'+id+'、現在版（新規0）、create/replace/restore、chatgpt、UTCのISO日時、payload_jsonを1行だけ追記して再読込で確認してください。'
+      ].join('\n');
+    };
+    planHelp.ontoggle=()=>{if(planHelp.open)preparePlan();};
+    copy.onclick=async()=>{preparePlan();if(copy.disabled)return;
+      try{await navigator.clipboard.writeText(planText.value);copy.textContent='コピーしました';}
+      catch{planText.focus();planText.select();copy.textContent='選択した相談文をコピーしてください';}
+    };
   }
   let busy=false,credentials=null,queuedDuringSync=false;
   const comparison=document.createElement('section');
@@ -291,5 +317,5 @@ export function setupPhone({session,apply,current,commit,preview}){
     if(busy)queuedDuringSync=true;
     else receive(false);
   });
-  return ()=>{credentials=null;status.textContent='';notes.textContent='';holds.replaceChildren();comparison.replaceChildren();};
+  return ()=>{credentials=null;status.textContent='';notes.textContent='';planHelp.open=false;planText.value='';holds.replaceChildren();comparison.replaceChildren();};
 }
