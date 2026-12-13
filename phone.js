@@ -106,7 +106,7 @@ export function setupPhone({session,apply,current,commit,preview}){
     help.append(title,prompt);panel.append(help);
     const refresh=()=>{
       prompt.value=file.value.trim()?
-        '代謝ログの食事受付シート '+file.value.trim()+' の change_logs を使ってください。食べたと明言した食事だけを記録し、相談や見積もりは記録しません。対象・量・栄養値が不明なら確認してください。操作前に履歴を読み、既存行を保持し、A:Hに op_id（新規UUID）, food_logs, record_id（新規はmeal-と小文字UUID、訂正は同じID）, base_rev（新規0、訂正は現在版）, action（create/replace/delete/restore）, chatgpt, UTCのISO日時, payload_json を1行追記してください。payloadはdate（YYYY-MM-DD）, name, grams, kcal, p, f, c, alcohol（不明な任意栄養値はnull）, timeを含むJSON、deleteはnullです。訂正では指定された項目だけを変え、再取得して重複と反映値を確認してください。':
+        '代謝ログの食事受付シート '+file.value.trim()+' の change_logs を使ってください。食べたと明言した食事だけを記録し、相談や見積もりは記録しません。重量は任意です。重量不明の場合はgramsをnullとし、合計カロリーが分かる食事はグラム数を尋ねず記録してください。食品または合計カロリーが特定できない場合は確認してください。操作前に履歴を読み、既存行を保持し、A:Hに op_id（新規UUID）, food_logs, record_id（新規はmeal-と小文字UUID、訂正は同じID）, base_rev（新規0、訂正は現在版）, action（create/replace/delete/restore）, chatgpt, UTCのISO日時, payload_json を1行追記してください。payloadはdate（YYYY-MM-DD）, name, grams, kcal, p, f, c, alcohol（不明な任意栄養値はnull）, timeを含むJSON、deleteはnullです。訂正では指定された項目だけを変え、再取得して重複と反映値を確認してください。':
         '初回のGoogle認証とシート作成が済むと、ここに送信用の文章が表示されます。';
       if(file.value.trim())prompt.value+='\n身体記録はentity=body_logs、ID=body-YYYY-MM-DD、payload={date,weight,bodyFat}（測った項目のみ）。筋トレはworkout_logs、ID=workout-と小文字UUID、{date,time,gym,note,exercises:[{name,muscle,weight,reps,sets,kind}]}。muscleは胸、背中、肩、脚（前）、脚（後）・臀部、腕（二頭）、腕（三頭）、腹筋・体幹、ふくらはぎ、その他。kindはmainかwarmup。時刻不明はtimeを空文字にし、時刻を推測しない。exercisesは配列。例 [{"name":"プレス","muscle":"胸","weight":30,"reps":8,"sets":3,"kind":"main"}]。重量・回数が異なるセットは別要素にする。訂正は同じrecord_idの最新版へreplaceを追記する。週間予算はdaily_plans、ID=week-と開始日、{date,goals:[開始日から順に7日分のkcal]}。PFC目標はnutrition_goals、ID=pfc-current、{p,f,c}。計画と週間分析はdiet_plansまたはweekly_reports、ID=plan-またはreport-と日付、{date,summary}。既存の最新版を読み、明示された変更だけを追記する。';
     };
@@ -190,7 +190,7 @@ export function setupPhone({session,apply,current,commit,preview}){
     }
   }
   const fields=document.createElement('fieldset');
-  fields.innerHTML='<legend>試験用シートへの送信</legend><label><input id="phone-send-meal" type="checkbox"> この食事を受付用シートに送る</label><label>重量（g）<input id="phone-grams" type="number" inputmode="decimal" min="0.1" step="any"></label>';
+  fields.innerHTML='<legend>試験用シートへの送信</legend><label><input id="phone-send-meal" type="checkbox"> この食事を受付用シートに送る</label><label>重量（g・任意）<input id="phone-grams" type="number" inputmode="decimal" min="0.1" step="any"></label>';
   if(release)fields.querySelector('legend').textContent='ChatGPTとの食事同期';
   document.querySelector('#meal-save').before(fields);
   async function receive(manual,choice){

@@ -8,7 +8,8 @@ export function mealPreview(records, date, localMeals = []) {
     const food = record.payload;
     if(record.deleted || food?.date !== date)continue;
     if (typeof food.name !== 'string' || !food.name.trim() ||
-        ![food.grams, food.kcal].every(value => Number.isFinite(value) && value >= 0)) {
+        !Number.isFinite(food.kcal)||food.kcal<0||
+        (food.grams!=null&&(!Number.isFinite(food.grams)||food.grams<0))) {
       throw Error('試験記録の食品名・重量・カロリーを確認してください');
     }
     meals.push(food);

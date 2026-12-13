@@ -27,7 +27,7 @@ export async function reviewFoods(client,storage,source,preview,accept){
     const details=review.added.map(row=>{
       const food=JSON.parse(row[7]);
       if(row[1]!=='food_logs')return cloudTypes[row[1]]+' '+verbs[row[4]]+'　'+row[2]+' '+(food?JSON.stringify(food):'');
-      return verbs[row[4]]+'　'+(food?food.date+' '+food.name+' '+food.grams+' g・'+food.kcal+' kcal　P '+(food.p??'—')+' / F '+(food.f??'—')+' / C '+(food.c??'—'):row[2]);
+      return verbs[row[4]]+'　'+(food?food.date+' '+food.name+(food.grams==null?'':' '+food.grams+' g')+'・'+food.kcal+' kcal　P '+(food.p??'—')+' / F '+(food.f??'—')+' / C '+(food.c??'—'):row[2]);
     });
     if(!accept(details.join('\n'),review.added))throw Error('反映を保留しました。同期ボタンから内容を確認できます');
   }

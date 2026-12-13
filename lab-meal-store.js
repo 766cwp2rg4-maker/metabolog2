@@ -20,7 +20,7 @@ export function mergeLabMeal(state, sheet, record, today, choice) {
     if(typeof date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(date)||date>today||
         !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
         typeof f.name!=='string'||!f.name.trim()||f.name.length>120)throw Error('食品名または記録日を確認してください');
-    meal={id:mealId,category:'その他',name:f.name+'（'+amount(f.grams,100000)+' g）',
+    meal={id:mealId,category:'その他',name:f.name+(f.grams==null?'':'（'+amount(f.grams,100000)+' g）'),
       calories:amount(f.kcal,10000),p:amount(f.p,1000,true),f:amount(f.f,1000,true),
       c:amount(f.c,1000,true),alcohol:amount(f.alcohol,500,true),time:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(f.time)?f.time:''};
   }else if(record.payload!==null)throw Error('削除履歴の形式を確認してください');

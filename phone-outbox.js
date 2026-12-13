@@ -1,5 +1,11 @@
 import {replay} from './journal.js';
 
+function optionalGrams(value){
+  if(value==null)return null;
+  if(!Number.isFinite(value)||value<=0||value>100000)throw Error('重量を入力する場合は0より大きく100000 g以下にしてください');
+  return value;
+}
+
 export function queuePhoneDelete(state,id,rev){
   const receipt=id==='demo-rice'?state.labMealReceipt:state.labOtherReceipts?.[id];
   if(!receipt?.meal||!Number.isSafeInteger(rev)||rev<receipt.rev)throw Error('先に食事を受信してください');
@@ -14,7 +20,8 @@ export function queuePhoneEdit(state,date,meal,grams){
   if(!base||base.deleted||meal.id!=='v8-lab-'+id||base.payload.date!==date)
     throw Error('先に確定済みの食事を受信してください');
   if(state.phoneOutbox?.some(item=>item.row[2]===id))throw Error('この食事は訂正の確定待ちです');
-  if(!meal.name.trim()||!Number.isFinite(grams)||grams<=0||grams>100000)throw Error('食事名と重量を確認してください');
+  if(!meal.name.trim())throw Error('食事名を入力してください');
+  grams=grams==null?base.payload.grams??null:optionalGrams(grams);
   const receipt=id==='demo-rice'?state.labMealReceipt:state.labOtherReceipts[id];
   const name=meal.name===receipt.meal.name?base.payload.name:meal.name;
   const values={name,grams,kcal:meal.calories,p:meal.p,f:meal.f,c:meal.c,alcohol:meal.alcohol,time:meal.time};
@@ -42,8 +49,8 @@ export function resolvePhoneEdit(state,item,remote,keep){
 export function queuePhoneMeal(state,date,meal,grams){
   const source=state.foodSyncInbox??state.labMealReceipt?.sheet??Object.values(state.labOtherReceipts??{})[0]?.sheet;
   if(!source)throw Error('送信先を確認するため、先に確定用シートを一度受信してください');
-  if(!meal.name.trim()||!Number.isFinite(grams)||grams<=0||grams>100000)
-    throw Error('試験用の食事名と重量（g）を入力してください');
+  if(!meal.name.trim())throw Error('食事名を入力してください');
+  grams=optionalGrams(grams);
   const id=(state.foodSyncInbox?'meal-':'demo-')+crypto.randomUUID();
   const row=[crypto.randomUUID(),'food_logs',id,'0','create','pwa',new Date().toISOString(),
     JSON.stringify({date,name:meal.name,grams,kcal:meal.calories,p:meal.p,f:meal.f,c:meal.c,
