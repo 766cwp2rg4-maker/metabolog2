@@ -2689,7 +2689,9 @@ function init(){
    const release=document.querySelector('meta[name="metabolog-phone-stage"]').content==='release';
    import('./phone.js').then(({setupPhone,applyPhoneArchive,queuePhoneMeal,queuePhoneEdit})=>{preparePhoneEdit=queuePhoneEdit;preparePhoneMeal=queuePhoneMeal;clearPhoneSession=setupPhone({
      session:()=>secretKey,current:()=>state,
-     preview:snapshot=>{
+     preview:async(snapshot,key)=>{
+       await writeQueue;
+       if(secretKey!==key||importBusy)throw Error('保存またはロック状態が変わりました。再度受信してください');
        const candidate=applyPhoneArchive(state,snapshot,iso());
        if(Safety.validate(candidate,iso()).length)throw Error('食事の保存前照合に失敗しました');
      },
@@ -2701,13 +2703,13 @@ function init(){
          if(secretKey===key)state=candidate;
        }finally{importBusy=false;document.getElementById('app-root').inert=false;}
      },
-     apply:async(snapshot,key)=>{
+     apply:async(snapshot,key,choice)=>{
        if(importBusy)throw Error('保存中です。終了後に再度受信してください');
        importBusy=true;$('app-root').inert=true;
        try{
          await writeQueue;
          if(secretKey!==key)return;
-         let candidate=applyPhoneArchive(state,snapshot,iso());
+         let candidate=applyPhoneArchive(state,snapshot,iso(),choice);
          if(release&&!candidate.foodSyncInbox)candidate={...candidate,foodSyncInbox:snapshot.source};
          if(candidate!==state){
            if(Safety.validate(candidate,iso()).length)throw Error('保存前の照合で問題が見つかりました');
@@ -2716,8 +2718,8 @@ function init(){
            state=candidate;
          }
          const last=snapshot.records.filter(r=>!r.deleted).map(r=>r.payload.date).sort().at(-1);
-         if(last)$('entry-date').value=last;
-         updateAll();fillEntry();
+         if(last&&!editingMeal)$('entry-date').value=last;
+         updateAll();if(editingMeal)renderMeals();else fillEntry();
        }finally{importBusy=false;$('app-root').inert=false;}
      }
    });}).catch(()=>toast('試験版の同期機能を読み込めませんでした'));

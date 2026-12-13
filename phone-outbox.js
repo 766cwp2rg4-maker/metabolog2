@@ -47,7 +47,7 @@ export function originalMeal(state,item){
   const meal=state.entries[item.date]?.meals.find(m=>m.id===item.meal.id);
   if(!meal||Object.keys(item.meal).some(k=>meal[k]!==item.meal[k])||
       Object.keys(meal).length!==Object.keys(item.meal).length)
-    throw Error('送信対象が端末で編集・移動・削除されています。元の記録を確認してください');
+    throw Object.assign(Error('送信対象が端末で編集・移動・削除されています。元の記録を確認してください'),{mealConflict:true});
   return meal;
 }
 

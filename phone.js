@@ -20,34 +20,42 @@ export async function readPhoneArchive(client,id){
   return {source,rows,records:labFoodRecords(history.records),stalePhoneEdits:history.stalePhoneEdits};
 }
 
-export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneEdits},today){
+export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneEdits},today,choice){
   if(state.foodSyncInbox && state.foodSyncInbox!==source)throw Error('登録済みの受付用シートと異なります');
   const receipts=Object.keys(state.labOtherReceipts??{});
   if(state.labMealReceipt)receipts.push('demo-rice');
   const ids=new Set(records.map(r=>r.id));
   if(receipts.some(id=>!ids.has(id)))throw Error('以前に保存した食事の履歴が欠けています');
   let next=tracker?applyTracker(state,tracker,today):state;
-  for(const item of state.phoneOutbox??[]){
-    if(item.source!==source)throw Error('送信待ちの受付先が一致しません');
-    if(!ids.has(item.row[2]))continue;
-    if(item.row[4]==='replace'){
-      if(stalePhoneEdits?.has(item.row[0])||!rows.some(row=>JSON.stringify(row)===JSON.stringify(item.row)))continue;
-      if(next===state)next=structuredClone(state);
-      next.phoneOutbox=next.phoneOutbox.filter(p=>p.row[0]!==item.row[0]);
-      continue;
+  const outbox=state.phoneOutbox??[];
+  if(outbox.some(item=>item.source!==source))throw Error('送信待ちの受付先が一致しません');
+  const bases={...next.phoneMealBases},pending={};
+  for(const record of records){
+    let candidate=next;
+    try{
+      for(const item of outbox.filter(item=>item.row[2]===record.id)){
+        const confirmed=rows.some(row=>row[0]===item.row[0]&&JSON.stringify(row)===JSON.stringify(item.row));
+        if(item.row[4]==='replace'&&(!confirmed||stalePhoneEdits?.has(item.row[0])))continue;
+        if(!confirmed)throw Error('確定した食事が送信内容と異なります');
+        if(candidate===next)candidate=structuredClone(next);
+        if(item.row[4]==='create'){
+          originalMeal(candidate,item);
+          const entry=candidate.entries[item.date];
+          entry.meals=entry.meals.filter(m=>m.id!==item.meal.id);
+          entry.calories=entry.meals.length?entry.meals.reduce((sum,m)=>sum+m.calories,0):null;
+          if(!entry.meals.length)entry.complete=false;
+        }
+        candidate.phoneOutbox=candidate.phoneOutbox.filter(p=>p.row[0]!==item.row[0]);
+      }
+      next=mergeLabMeal(candidate,source,record,today,choice);
+      bases[record.id]={rev:record.rev,deleted:record.deleted,payload:record.payload};
+    }catch(error){
+      if(!error.mealConflict)throw error;
+      pending[record.id]={rev:record.rev,deleted:record.deleted,name:record.payload?.name??bases[record.id]?.payload?.name??record.id,reason:error.message};
     }
-    if(!rows.some(row=>JSON.stringify(row)===JSON.stringify(item.row)))throw Error('確定した食事が送信内容と異なります');
-    originalMeal(state,item);
-    if(next===state)next=structuredClone(state);
-    const entry=next.entries[item.date];
-    entry.meals=entry.meals.filter(m=>m.id!==item.meal.id);
-    entry.calories=entry.meals.length?entry.meals.reduce((sum,m)=>sum+m.calories,0):null;
-    if(!entry.meals.length)entry.complete=false;
-    next.phoneOutbox=next.phoneOutbox.filter(p=>p.row[0]!==item.row[0]);
   }
-  next=records.reduce((candidate,r)=>mergeLabMeal(candidate,source,r,today),next);
-  const bases=Object.fromEntries(records.map(r=>[r.id,{rev:r.rev,deleted:r.deleted,payload:r.payload}]));
-  if(JSON.stringify(bases)!==JSON.stringify(next.phoneMealBases))return {...next,phoneMealBases:bases};
+  if(JSON.stringify(bases)!==JSON.stringify(next.phoneMealBases))next={...next,phoneMealBases:bases};
+  if(JSON.stringify(pending)!==JSON.stringify(next.phoneMealPending??{}))next={...next,phoneMealPending:pending};
   return next;
 }
 
@@ -107,7 +115,25 @@ export function setupPhone({session,apply,current,commit,preview}){
   }
   let busy=false,credentials=null,queuedDuringSync=false;
   const comparison=document.createElement('section');
-  panel.append(comparison);
+  const holds=document.createElement('section');
+  panel.append(comparison,holds);
+  function showPending(){
+    holds.replaceChildren();
+    const state=current();
+    for(const [id,hold] of Object.entries(state.phoneMealPending??{})){
+      const line=document.createElement('p');
+      line.textContent=hold.name+'（'+id+'・第'+hold.rev+'版） '+hold.reason+' 次回の受信で再試行します。';
+      holds.append(line);
+      const receipt=id==='demo-rice'?state.labMealReceipt:state.labOtherReceipts?.[id];
+      const local=state.entries[receipt?.date]?.meals.find(m=>m.id===receipt?.meal?.id);
+      if(!local||state.phoneOutbox?.some(item=>item.row[2]===id))continue;
+      const choice={sheet:receipt.sheet,id,rev:hold.rev,local:structuredClone(local)};
+      const retry=document.createElement('button');retry.className='btn';
+      retry.textContent='端末版をバックアップして、この食事の'+(hold.deleted?'削除':'訂正')+'を反映';
+      retry.onclick=()=>{if(!busy&&confirm(line.textContent+'\n端末版をバックアップして、シートの第'+hold.rev+'版を採用しますか？'))receive(true,choice);};
+      holds.append(retry);
+    }
+  }
   function showConflict(item,remote,key){
     comparison.replaceChildren();panel.open=true;
     const labels={date:'記録日',name:'食品',grams:'重量（g）',kcal:'カロリー',p:'P',f:'F',c:'C',alcohol:'アルコール',time:'時刻'};
@@ -137,7 +163,7 @@ export function setupPhone({session,apply,current,commit,preview}){
   fields.innerHTML='<legend>試験用シートへの送信</legend><label><input id="phone-send-meal" type="checkbox"> この食事を受付用シートに送る</label><label>重量（g）<input id="phone-grams" type="number" inputmode="decimal" min="0.1" step="any"></label>';
   if(release)fields.querySelector('legend').textContent='ChatGPTとの食事同期';
   document.querySelector('#meal-save').before(fields);
-  async function receive(manual){
+  async function receive(manual,choice){
     const key=session();
     if(!key||busy)return;
     if(!navigator.onLine){status.textContent='オフラインです。保存済みの食事は食事タブで確認できます。';return;}
@@ -174,21 +200,31 @@ export function setupPhone({session,apply,current,commit,preview}){
         localStorage.setItem(fileKey,file.value);
       }
       const snapshot=release?await navigator.locks.request('food-sync-'+id,()=>reviewFoods(credentials.client,localStorage,id,
-        candidate=>{if(session()!==key)throw Error('ロックを解除してください');preview(candidate);},
+        candidate=>{if(session()!==key)throw Error('ロックを解除してください');return preview(candidate,key);},
         (details,rows)=>(auto.checked&&rows.every(r=>r[1]==='food_logs'&&r[4]==='create'))||
           (manual&&confirm('代謝ログに反映しますか？\n'+details)))):await readPhoneArchive(credentials.client,id);
       if(session()!==key)return;
-      await apply(snapshot,key);
+      await apply(snapshot,key,choice);
       if(session()!==key)return;
+      showPending();
       const items=current().phoneOutbox??[];
+      let sent=0,firstConflict=null;
+      const heldSends=[];
       if(items.length){
         await navigator.locks.request('phone-outbox-'+snapshot.source,async()=>{
           for(const item of items){
+            if(current().phoneMealPending?.[item.row[2]])continue;
             const ready=()=>session()===key && item.source===snapshot.source &&
               current().phoneOutbox?.some(p=>p.row[0]===item.row[0]) &&
               (item.row[4]==='replace'||!!originalMeal(current(),item));
-            if(!ready())throw Error('送信先またはロック状態を確認してください');
-            await deliverPhoneMeal(credentials.client,item,ready,snapshot.rows);
+            try{
+              if(!ready())throw Error('送信先またはロック状態を確認してください');
+              await deliverPhoneMeal(credentials.client,item,ready,snapshot.rows);
+              sent++;
+            }catch(error){
+              if(!error.mealConflict&&!(error.remote&&error.item))throw error;
+              heldSends.push(item.row[2]);if(error.remote)firstConflict??=error;
+            }
           }
         });
       }
@@ -202,8 +238,11 @@ export function setupPhone({session,apply,current,commit,preview}){
         refreshNotes();syncTime.textContent='最終同期 '+new Date().toLocaleString('ja-JP');
         localStorage.setItem('foodSync.last',syncTime.textContent);
       }
-      status.textContent='受信済み：食事 '+snapshot.records.filter(r=>!r.deleted).length+'件'+(release?'、その他の記録 '+snapshot.tracker.filter(r=>!r.deleted).length+'件':'')+(items.length?(release?'。送信済み。「Googleで認証して受信」で確定 ':'。受付済み・PCでの確定待ち ')+items.length+'件':'');
+      const pending=current().phoneMealPending??{};
+      status.textContent='受信済み：食事 '+snapshot.records.filter(r=>!r.deleted&&!pending[r.id]).length+'件'+(release?'、その他の記録 '+snapshot.tracker.filter(r=>!r.deleted).length+'件':'')+(sent?(release?'。送信済み。「Googleで認証して受信」で確定 ':'。受付済み・PCでの確定待ち ')+sent+'件':'')+
+        (Object.keys(pending).length?'。反映保留 '+Object.keys(pending).length+'件':'')+(heldSends.length?'。送信保留 '+heldSends.join('、'):'');
       comparison.replaceChildren();
+      if(firstConflict){status.textContent+='。'+firstConflict.message;showConflict(firstConflict.item,firstConflict.remote,key);}
     }catch(error){if(error.status===401)credentials=null;if(key===session()){
       status.textContent=error.message;if(error.item&&error.remote)showConflict(error.item,error.remote,key);
     }}
@@ -222,5 +261,5 @@ export function setupPhone({session,apply,current,commit,preview}){
     if(busy)queuedDuringSync=true;
     else receive(false);
   });
-  return ()=>{credentials=null;status.textContent='';notes.textContent='';comparison.replaceChildren();};
+  return ()=>{credentials=null;status.textContent='';notes.textContent='';holds.replaceChildren();comparison.replaceChildren();};
 }

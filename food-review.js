@@ -21,7 +21,7 @@ export async function reviewFoods(client,storage,source,preview,accept){
   const rows=await client.read(source);
   const snapshot=foodSnapshot(source,rows);
   const review=await inspectHistory(storage,source,rows);
-  preview(snapshot);
+  await preview(snapshot);
   if(review.added.length){
     const verbs={create:'追加',replace:'訂正',delete:'削除',restore:'復元'};
     const details=review.added.map(row=>{

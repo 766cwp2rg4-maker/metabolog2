@@ -4,7 +4,7 @@ function amount(value,max,optional=false) {
   return value;
 }
 
-export function mergeLabMeal(state, sheet, record, today) {
+export function mergeLabMeal(state, sheet, record, today, choice) {
   if(typeof sheet!=='string'||!/^[-\w]+$/.test(sheet)||typeof record?.id!=='string'||!/^(demo|meal)-[a-z0-9][a-z0-9-]{0,59}$/.test(record.id)||
      record.table!=='food_logs'||!Number.isSafeInteger(record.rev)||record.rev<1||
      typeof record.deleted!=='boolean')throw Error('試験記録の形式を確認してください');
@@ -27,15 +27,17 @@ export function mergeLabMeal(state, sheet, record, today) {
   const sameMeal=(a,b)=>a===b || (!!a && !!b && Object.keys(a).length===Object.keys(b).length &&
     Object.keys(a).every(k=>Object.hasOwn(b,k)&&a[k]===b[k]));
   if(old?.rev===record.rev && (old.date!==date||!sameMeal(old.meal,meal)))throw Error('同じ版に異なる訂正があり、保存を保留しました');
+  if(old?.rev===record.rev)return state;
   const matches=Object.values(state.entries).flatMap(entry=>
     entry.meals.filter(m=>m.id===mealId).map(m=>({date:entry.date,meal:m})));
-  if(matches.length!==(old?.meal?1:0) || (old?.meal &&
-     (matches[0].date!==old.date||!sameMeal(matches[0].meal,old.meal))))throw Error('端末側の食事が編集されています。保存を保留しました');
-  if(old?.rev===record.rev)return state;
+  const reviewed=choice?.sheet===sheet&&choice.id===record.id&&choice.rev===record.rev&&
+    matches.length===1&&matches[0].date===old?.date&&sameMeal(matches[0].meal,choice.local);
+  if(!reviewed&&(matches.length!==(old?.meal?1:0) || (old?.meal &&
+     (matches[0].date!==old.date||!sameMeal(matches[0].meal,old.meal)))))throw Object.assign(Error('端末側の食事が編集されています。保存を保留しました'),{mealConflict:true});
   const next=structuredClone(state);
   function update(day,add){
     const entry=next.entries[day]??{date:day,weight:null,complete:false,meals:[],calories:null};
-    if(!entry.meals.length && entry.calories!=null)throw Error('日合計のみの記録との統合を保留しました');
+    if(!entry.meals.length && entry.calories!=null)throw Object.assign(Error('日合計のみの記録との統合を保留しました'),{mealConflict:true});
     entry.meals=entry.meals.filter(m=>m.id!==mealId);
     if(add)entry.meals.push(add);
     entry.calories=entry.meals.length?entry.meals.reduce((sum,m)=>sum+m.calories,0):null;
