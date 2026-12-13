@@ -558,10 +558,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         </div>
       </div>
       <div class="section card" id="widget-settings-card"><h2>ロック画面に残りkcalを表示（追加アプリが必要）</h2>
-        <p class="subtext">iPhone用の無料アプリ「Scriptable」に専用スクリプトを入れると、画像のようなロック画面用の小さいウィジェットを作れます。Webアプリだけで自動更新はできないため、食事を記録した後に下のボタンで更新してください。</p>
-        <div class="v48-card"><div class="v48-label">ウィジェットに送る現在の値</div><div class="v48-big" id="widget-preview">— kcal</div><div class="subtext">日付・残りkcalのみ送信。食事名・体重・PINは送信しません。</div></div>
+        <p class="subtext">Scriptableに「代謝ログウィジェット」という名前でスクリプトを登録し、ロック画面のScriptableウィジェットで選択してください。<a href="./widget-script.txt" download="代謝ログウィジェット.js">スクリプトを保存</a></p>
+        <div class="v48-card"><div class="v48-label">ウィジェットに送る現在の値</div><div class="v48-big" id="widget-preview">— kcal</div><div class="subtext">日付・目標・残りkcalとアプリのURLをScriptableに渡します。残りkcalはロック画面に表示されます。</div></div>
+        <label><input type="checkbox" id="widget-auto"> アプリを開いたらScriptableに最新値を送る</label>
         <button type="button" class="btn full" id="widget-send">Scriptableのウィジェットを更新する</button>
-        <p class="subtle-note">更新には別途配布する「代謝ログウィジェット.js」をScriptableへ登録し、ロック画面にScriptableの長方形ウィジェットを配置する必要があります。更新は手動で、iOS側の反映タイミングにも左右されます。ロック画面に数値が見えることに注意してください。</p>
+        <p class="subtle-note" id="widget-status" role="status">ロック解除後にScriptableが開きます。iOSが起動を制限した場合は更新ボタンを押してください。表示の更新時刻はiOSが調整します。</p>
       </div>
       <div class="section card"><h2 id="pref-backup">記録をバックアップする</h2><p class="subtext">データは端末内に暗号化して保存しています。機種変更やブラウザデータ消去に備えて、定期的に保存してね。</p>
         <div class="alert">注意：書き出したJSON/CSVは暗号化されていません。体重や食事記録が含まれるので、公開リポジトリや他人に見える場所にはアップロードしないでください。</div>
@@ -1022,10 +1023,23 @@ function renderV48Dashboard(){
  }
  $('widget-preview').textContent=remaining.remaining>=0?`${fmt(remaining.remaining)} kcal`:`${fmt(-remaining.remaining)} kcal超過`;
 }
+let widgetLaunchTime=0,widgetReturn=false;
 function sendWidget(){
+ if(!secretKey||document.hidden)return;
  const x=remainingToday();
  const url=`scriptable:///run/${encodeURIComponent('代謝ログウィジェット')}?date=${encodeURIComponent(x.date)}&remaining=${encodeURIComponent(x.remaining)}&goal=${encodeURIComponent(x.goal)}&url=${encodeURIComponent(location.origin+location.pathname)}`;
+ widgetLaunchTime=Date.now();
+ $('widget-status').textContent='Scriptableに更新を依頼しました。開かなかった場合は更新ボタンを押してください。';
  window.location.href=url;
+}
+function autoSendWidget(){
+ if($('widget-auto').checked&&secretKey&&!document.hidden)sendWidget();
+}
+function onAppVisibility(){
+ if(document.hidden){awayAt=Date.now();widgetReturn=widgetLaunchTime>0&&awayAt-widgetLaunchTime<10000;widgetLaunchTime=0;return;}
+ if(secretKey&&!autoUnlock&&awayAt&&Date.now()-awayAt>60000){lock();return;}
+ if(!widgetReturn)autoSendWidget();
+ widgetReturn=false;
 }
 function weekStart(date){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return Core.iso(d);}
 function currentEstimate(){if(estimateCache===null){const c=calc();estimateCache=c.estimated;}return estimateCache;}
@@ -1240,6 +1254,9 @@ async function unlock(pin,confirmPin,deviceKey=null){
  autoUnlock=!!deviceKey;displayLockSetting();$('lock-form').reset();
  estimateCache=null;$('pace-deficit').value=String(Math.min(1000,Math.max(0,-state.settings.dailyOffset)));setupMode=false;document.body.classList.remove('locked');$('app-root').removeAttribute('aria-hidden');lastActivity=Date.now();
  $('entry-date').max=iso();$('entry-date').value=iso();$('food-direct-date').max=iso();$('food-direct-date').value=iso();selectedWeek=weekStart(iso());trainingWeek=weekStart(iso());resetWorkoutEditor();updateAll();fillEntry();renderRecoveryOptions();navigate('dashboard');
+ $('widget-auto').checked=localStorage.getItem('metabolog.widget.auto')==='1';
+ if(!widgetReturn)autoSendWidget();
+ widgetReturn=false;
 }
 let clearPhoneSession=null,preparePhoneMeal=null,preparePhoneEdit=null;
 async function lock(){clearPhoneSession?.();pendingMF=null;mfPreview();pendingHealth=null;healthPreview();$('health-file').value='';cancelJSONImport();await writeQueue;secretKey=null;saltBytes=null;state=blankState();persistedSnapshot=JSON.stringify(state);lastSecurePayload=null;writeGeneration++;editingMeal=null;editingFood=null;workoutDraft=[];editingWorkout=null;trainingDraftPlan=null;showLock();}
@@ -2449,7 +2466,8 @@ function wire(){wireV7();
  $('json-import-mode').onchange=previewJSONImport;$('json-import-apply').onclick=()=>applyJSONImport();$('json-import-cancel').onclick=cancelJSONImport;$('data-recovery-preview').onclick=previewRecovery;
  for(const ev of ['pointerdown','keydown','touchstart'])document.addEventListener(ev,()=>{lastActivity=Date.now();},{passive:true});
  setInterval(()=>{if(secretKey&&!autoUnlock&&Date.now()-lastActivity>10*60*1000)lock();},30000);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();}else if(secretKey&&!autoUnlock&&awayAt&&Date.now()-awayAt>60000)lock();});
+ $('widget-auto').onchange=()=>{localStorage.setItem('metabolog.widget.auto',$('widget-auto').checked?'1':'0');autoSendWidget();};
+ document.addEventListener('visibilitychange',onAppVisibility);
 }
 
 // v6.1 Mac-first dashboard; legacy categories are retained internally only for migration.

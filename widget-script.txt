@@ -1,0 +1,21 @@
+// Scriptableで「代謝ログウィジェット」という名前で保存してください。
+const params = args.queryParameters;
+const files = FileManager.local();
+const path = files.joinPath(files.documentsDirectory(), 'metabolog-widget.json');
+if (params && /^\d{4}-\d{2}-\d{2}$/.test(params.date) &&
+    typeof params.remaining === 'string' && /^-?\d+(?:\.\d+)?$/.test(params.remaining)) {
+  files.writeString(path, JSON.stringify({date: params.date, remaining: Number(params.remaining)}));
+}
+const now = new Date();
+const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+const data = files.fileExists(path) ? JSON.parse(files.readString(path)) : null;
+const widget = new ListWidget();
+widget.addText('代謝ログ');
+if (data && data.date === today) {
+  widget.addText(data.remaining >= 0 ? '残り '+data.remaining+' kcal' : -data.remaining+' kcal超過');
+} else {
+  widget.addText('アプリを開いて更新');
+}
+widget.refreshAfterDate = new Date(now.getTime()+15*60*1000);
+Script.setWidget(widget);
+Script.complete();

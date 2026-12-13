@@ -1,7 +1,7 @@
 
 const prefix=self.registration.scope+'|phone-stage:';
-const cacheName=self.registration.scope+'|'+"phone-stage:b59f053aee34bd34";
-const files=["./","./index.html","./data-safety.js","./v7.js","./v7.css","./manifest.webmanifest","./icon-192.png","./icon-512.png","./lab-meal-store.js","./phone.js","./phone-outbox.js","./sheets.js","./archive.js","./history-review.js","./journal.js","./meal-preview.js","./food-review.js","./tracker-sync.js","./app-snapshot.js"].map(p=>new URL(p,self.registration.scope).href);
+const cacheName=self.registration.scope+'|'+"phone-stage:2bee1d4c16b65a12";
+const files=["./","./index.html","./data-safety.js","./v7.js","./v7.css","./manifest.webmanifest","./icon-192.png","./icon-512.png","./lab-meal-store.js","./widget-script.txt","./phone.js","./phone-outbox.js","./sheets.js","./archive.js","./history-review.js","./journal.js","./meal-preview.js","./food-review.js","./tracker-sync.js","./app-snapshot.js"].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(c=>c.addAll(files.map(url=>new Request(url,{cache:'reload'}))))));
 self.addEventListener('message',event=>{if(event.data==='activate')event.waitUntil(self.skipWaiting());});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
