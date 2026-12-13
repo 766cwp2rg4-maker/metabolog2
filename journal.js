@@ -36,7 +36,7 @@ export function replay(rows) {
     const key=table+'/'+id, old=records.get(key);
     // A phone edit can lose the race between its last read and the Sheets append.
     // Retain the row for audit, without applying it or blocking later resolutions.
-    if(table==='food_logs' && source==='pwa' && action==='replace' &&
+    if(table==='food_logs' && source==='pwa' && (action==='replace'||action==='delete') &&
        /^phone-edit-[a-f0-9-]{36}$/.test(operation) && old && old.rev>Number(base)){
       stalePhoneEdits.add(operation);continue;
     }

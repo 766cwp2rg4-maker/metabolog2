@@ -1,5 +1,13 @@
 import {replay} from './journal.js';
 
+export function queuePhoneDelete(state,id,rev){
+  const receipt=id==='demo-rice'?state.labMealReceipt:state.labOtherReceipts?.[id];
+  if(!receipt?.meal||!Number.isSafeInteger(rev)||rev<receipt.rev)throw Error('先に食事を受信してください');
+  if(state.phoneOutbox?.some(item=>item.row[2]===id))throw Error('この食事は送信待ちです。先に同期してください');
+  const row=['phone-edit-'+crypto.randomUUID(),'food_logs',id,String(rev),'delete','pwa',new Date().toISOString(),'null'];
+  (state.phoneOutbox??=[]).push({source:receipt.sheet,date:receipt.date,row});
+}
+
 export function queuePhoneEdit(state,date,meal,grams){
   const id=meal.id.slice('v8-lab-'.length);
   const base=state.phoneMealBases?.[id];
@@ -20,13 +28,13 @@ export function queuePhoneEdit(state,date,meal,grams){
 
 export function resolvePhoneEdit(state,item,remote,keep){
   const index=state.phoneOutbox?.findIndex(p=>p.row[0]===item.row[0])??-1;
-  if(index<0||item.row[4]!=='replace'||remote.id!==item.row[2])throw Error('訂正内容を再取得してください');
+  if(index<0||!['replace','delete'].includes(item.row[4])||remote.id!==item.row[2])throw Error('訂正内容を再取得してください');
   const next=structuredClone(state);
   if(keep){
     if(remote.deleted)throw Error('削除された食事への訂正は保留します');
     const revised=next.phoneOutbox[index];
-    revised.row=['phone-edit-'+crypto.randomUUID(),'food_logs',remote.id,String(remote.rev),'replace','pwa',new Date().toISOString(),
-      JSON.stringify({...remote.payload,...revised.patch})];
+    revised.row=['phone-edit-'+crypto.randomUUID(),'food_logs',remote.id,String(remote.rev),item.row[4],'pwa',new Date().toISOString(),
+      item.row[4]==='delete'?'null':JSON.stringify({...remote.payload,...revised.patch})];
   }else next.phoneOutbox.splice(index,1);
   return next;
 }
@@ -60,7 +68,7 @@ export async function deliverPhoneMeal(client,item,ready,approved){
     const history=replay(rows);
     if(history.issues.length)throw Error('受付履歴に競合があります');
     const remote=history.records.get('food_logs/'+row[2]);
-    if(row[4]==='replace' && remote && (remote.deleted||remote.rev!==Number(row[3])))
+    if(row[4]!=='create' && remote && (remote.deleted||remote.rev!==Number(row[3])))
       throw Object.assign(Error('同じ食事に別の更新があります。内容を比較してください。'),{item,remote});
     if(row[4]==='create'?!!remote:!remote)throw Error('受付履歴と食事IDが一致しません');
     if(!ready())throw Error('送信を保留しました');

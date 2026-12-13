@@ -32,7 +32,8 @@ export function mergeLabMeal(state, sheet, record, today, choice) {
     entry.meals.filter(m=>m.id===mealId).map(m=>({date:entry.date,meal:m})));
   const reviewed=choice?.sheet===sheet&&choice.id===record.id&&choice.rev===record.rev&&
     matches.length===1&&matches[0].date===old?.date&&sameMeal(matches[0].meal,choice.local);
-  if(!reviewed&&(matches.length!==(old?.meal?1:0) || (old?.meal &&
+  const alreadyRemoved=record.deleted && matches.length===0;
+  if(!alreadyRemoved&&!reviewed&&(matches.length!==(old?.meal?1:0) || (old?.meal &&
      (matches[0].date!==old.date||!sameMeal(matches[0].meal,old.meal)))))throw Object.assign(Error('端末側の食事が編集されています。保存を保留しました'),{mealConflict:true});
   const next=structuredClone(state);
   function update(day,add){
@@ -44,7 +45,7 @@ export function mergeLabMeal(state, sheet, record, today, choice) {
     entry.complete=false;
     next.entries[day]=entry;
   }
-  if(old?.meal && old.date!==date)update(old.date,null);
+  if(old?.meal && old.date!==date && !alreadyRemoved)update(old.date,null);
   if(meal)update(date,meal);
   const receipt={sheet,rev:record.rev,date,meal:meal?{...meal}:null};
   if(record.id==='demo-rice')next.labMealReceipt=receipt;

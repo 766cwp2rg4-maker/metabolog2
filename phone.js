@@ -3,7 +3,7 @@ import {verifiedArchive} from './archive.js';
 import {eventColumns,replay} from './journal.js';
 import {labFoodRecords} from './meal-preview.js';
 import {mergeLabMeal} from './lab-meal-store.js';
-import {deliverPhoneMeal,originalMeal,resolvePhoneEdit} from './phone-outbox.js';
+import {deliverPhoneMeal,originalMeal,resolvePhoneEdit,queuePhoneDelete} from './phone-outbox.js';
 import {reviewFoods} from './food-review.js';
 import {applyTracker} from './tracker-sync.js';
 import {referenceRows,shareReference} from './app-snapshot.js';
@@ -35,7 +35,7 @@ export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneE
     try{
       for(const item of outbox.filter(item=>item.row[2]===record.id)){
         const confirmed=rows.some(row=>row[0]===item.row[0]&&JSON.stringify(row)===JSON.stringify(item.row));
-        if(item.row[4]==='replace'&&(!confirmed||stalePhoneEdits?.has(item.row[0])))continue;
+        if(item.row[4]!=='create'&&(!confirmed||stalePhoneEdits?.has(item.row[0])))continue;
         if(!confirmed)throw Error('確定した食事が送信内容と異なります');
         if(candidate===next)candidate=structuredClone(next);
         if(item.row[4]==='create'){
@@ -117,9 +117,39 @@ export function setupPhone({session,apply,current,commit,preview}){
   const comparison=document.createElement('section');
   const holds=document.createElement('section');
   panel.append(comparison,holds);
-  function showPending(){
+  async function requestDeletion(id,rev,key,expectAbsent=false){
+    if(!key||key!==session()||busy)throw Error('同期の終了後にもう一度お試しください');
+    await commit(state=>{
+      if(expectAbsent&&Object.values(state.entries).some(entry=>entry.meals.some(meal=>meal.id==='v8-lab-'+id)))
+        throw Error('端末に食事が復元されています。再受信して確認してください');
+      const next=structuredClone(state);
+      queuePhoneDelete(next,id,rev);
+      return next;
+    },key);
+    status.textContent='削除を送信待ちに保存しました。「Googleで認証して受信」で送信・確定できます。';
+    window.dispatchEvent(new Event('phone-meal-queued'));
+  }
+  window.addEventListener('phone-delete-request',async event=>{
+    const {id,rev,done}=event.detail;
+    try{await requestDeletion(id,rev,session());done(status.textContent);}catch(error){done(error.message);}
+  });
+  function showPending(snapshot){
     holds.replaceChildren();
     const state=current();
+    const localIds=new Set(Object.values(state.entries).flatMap(entry=>entry.meals.map(meal=>meal.id)));
+    for(const record of snapshot.records){
+      const receipt=record.id==='demo-rice'?state.labMealReceipt:state.labOtherReceipts?.[record.id];
+      if(record.deleted||!receipt?.meal||state.phoneOutbox?.some(i=>i.row[2]===record.id)||
+         localIds.has(receipt.meal.id))continue;
+      const retry=document.createElement('button'),key=session();
+      retry.className='btn';
+      retry.textContent=record.payload.date+' '+record.payload.name+'（端末で削除済み）をシートでも削除';
+      retry.onclick=async()=>{
+        if(!confirm(retry.textContent+'しますか？（第'+record.rev+'版）'))return;
+        try{await requestDeletion(record.id,record.rev,key,true);retry.disabled=true;}catch(error){status.textContent=error.message;}
+      };
+      holds.append(retry);
+    }
     for(const [id,hold] of Object.entries(state.phoneMealPending??{})){
       const line=document.createElement('p');
       line.textContent=hold.name+'（'+id+'・第'+hold.rev+'版） '+hold.reason+' 次回の受信で再試行します。';
@@ -140,14 +170,14 @@ export function setupPhone({session,apply,current,commit,preview}){
     const draft=JSON.parse(item.row[7]);
     const table=document.createElement('table');
     for(const cells of [['項目','iPhoneの訂正案','シートの最新'],...Object.entries(labels).map(([k,label])=>
-      [label,draft[k]??'—',remote.deleted?'削除済み':remote.payload[k]??'—'])]){
+      [label,item.row[4]==='delete'?'削除依頼':draft[k]??'—',remote.deleted?'削除済み':remote.payload[k]??'—'])]){
       const tr=table.insertRow();for(const value of cells)tr.insertCell().textContent=value;
     }
     comparison.append(table);
     for(const keep of [false,true]){
       if(keep&&remote.deleted)continue;
       const choice=document.createElement('button');choice.className='btn';
-      choice.textContent=keep?'iPhoneで変更した項目を最新版に適用':'シートの更新を採用';
+      choice.textContent=keep?(item.row[4]==='delete'?'シートの最新版を削除':'iPhoneで変更した項目を最新版に適用'):'シートの更新を採用';
       choice.onclick=async()=>{
         if(busy||key!==session())return;
         try{
@@ -206,17 +236,17 @@ export function setupPhone({session,apply,current,commit,preview}){
       if(session()!==key)return;
       await apply(snapshot,key,choice);
       if(session()!==key)return;
-      showPending();
+      showPending(snapshot);
       const items=current().phoneOutbox??[];
       let sent=0,firstConflict=null;
       const heldSends=[];
       if(items.length){
         await navigator.locks.request('phone-outbox-'+snapshot.source,async()=>{
           for(const item of items){
-            if(current().phoneMealPending?.[item.row[2]])continue;
+            if(current().phoneMealPending?.[item.row[2]]&&item.row[4]!=='delete')continue;
             const ready=()=>session()===key && item.source===snapshot.source &&
               current().phoneOutbox?.some(p=>p.row[0]===item.row[0]) &&
-              (item.row[4]==='replace'||!!originalMeal(current(),item));
+              (item.row[4]!=='create'||!!originalMeal(current(),item));
             try{
               if(!ready())throw Error('送信先またはロック状態を確認してください');
               await deliverPhoneMeal(credentials.client,item,ready,snapshot.rows);
