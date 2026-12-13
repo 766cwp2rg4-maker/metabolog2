@@ -578,6 +578,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <div class="button-row"><button type="button" class="btn" id="json-import-apply">確認した内容で実行</button><button type="button" class="btn ghost" id="json-import-cancel">取り消す</button></div>
         </div>
         <p id="json-import-result" class="subtle-note" role="status" style="white-space:pre-wrap"></p>
+        <button type="button" class="btn secondary" id="compact-backups">バックアップを保ったまま保存容量を確保</button>
+        <p id="compact-result" role="status"></p>
         <details class="margin-top"><summary>変更前のデータを戻す</summary>
           <p class="subtle-note">この端末に保全された原本です。選ぶと確認画面を開きます。端末故障への備えにはJSONを別の場所にも保管してください。</p>
           <div class="input-shell"><select id="data-recovery-select" aria-label="変更前の原本"></select></div>
@@ -1083,7 +1085,48 @@ function wireDataGuards(){
   for(const el of event.composedPath()){const name='on'+type;if(typeof el?.[name]==='function')el[name]=guardAction(el[name]);}
  },true);
 }
-function saveCandidate(candidate,{retainBackup=false}={}){
+const SYNC_BACKUP_KEY=SECURE_KEY+'.before-sync';
+const BACKUP_REF='idb:metabolog-backup:';
+function quotaError(error){return error?.name==='QuotaExceededError'||error?.name==='NS_ERROR_DOM_QUOTA_REACHED';}
+async function backupValue(ref,value,replace=false){
+ const db=await new Promise((resolve,reject)=>{
+  const req=indexedDB.open('metabolog.encrypted-backups',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('copies');
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ try{
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('copies',value===undefined?'readonly':'readwrite'),store=tx.objectStore('copies');
+   const req=value===undefined?store.get(ref):replace?store.put(value,ref):store.add(value,ref);
+   tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('バックアップ保管を中断しました'));
+  });
+ }finally{db.close();}
+}
+async function moveBackup(name,key){
+ const original=localStorage.getItem(name);
+ if(!original?.startsWith('{'))return false;
+ const ref=BACKUP_REF+id(),plaintext=await readSealed(original,key);
+ await backupValue(ref,original);
+ const copy=await backupValue(ref);
+ if(copy!==original||await readSealed(copy,key)!==plaintext||localStorage.getItem(name)!==original)
+  throw Error('バックアップの移動先を照合できません。元のコピーを保持しています');
+ localStorage.setItem(name,ref);
+ return true;
+}
+async function storeWithRoom(target,value,key){
+ for(;;){
+  try{localStorage.setItem(target,value);return;}catch(error){
+   if(!quotaError(error))throw error;
+   // Move only encrypted recovery copies, verifying each one before changing its pointer.
+   const keys=recoveryKeys();
+   const name=[...keys.filter(k=>k.startsWith(IMPORT_BACKUP_PREFIX)),RECOVERY_KEY,SYNC_BACKUP_KEY]
+    .find(k=>k!==target&&localStorage.getItem(k)?.startsWith('{'));
+   if(!name||!globalThis.indexedDB)throw error;
+   await moveBackup(name,key);
+  }
+ }
+}
+function saveCandidate(candidate,{retainBackup=false,syncBackup=false}={}){
  const snapshot=JSON.stringify(candidate),generation=writeGeneration,key=secretKey,salt=saltBytes;
  estimateCache=null;
  const job=async()=>{
@@ -1092,19 +1135,27 @@ function saveCandidate(candidate,{retainBackup=false}={}){
   const previous=localStorage.getItem(SECURE_KEY);
   if(previous!==lastSecurePayload)throw Error('別の画面で保存内容が変わりました。再読み込みして最新の記録を開いてください。');
   const payload=await seal(snapshot);
-  localStorage.setItem(STAGING_KEY,payload);
+  await storeWithRoom(STAGING_KEY,payload,key);
   const staged=localStorage.getItem(STAGING_KEY);
   if(staged!==payload||await readSealed(staged,key)!==snapshot)throw Error('保存候補を読み直して確認できませんでした');
   // Keep the first original and a separate original before every import. Never delete old data here.
   if(previous&&!localStorage.getItem(RECOVERY_KEY)){
-   localStorage.setItem(RECOVERY_KEY,previous);
+   await storeWithRoom(RECOVERY_KEY,previous,key);
    if(localStorage.getItem(RECOVERY_KEY)!==previous)throw Error('変更前の原本を保全できませんでした');
   }
-  if(retainBackup&&previous){
-   const backupKey=IMPORT_BACKUP_PREFIX+new Date().toISOString()+'.'+id();
-   localStorage.setItem(backupKey,previous);
-   if(localStorage.getItem(backupKey)!==previous)throw Error('取込前のバックアップを確認できませんでした');
+  if((retainBackup||syncBackup)&&previous){
+   const backupKey=retainBackup?IMPORT_BACKUP_PREFIX+new Date().toISOString()+'.'+id():SYNC_BACKUP_KEY;
+   const existing=localStorage.getItem(backupKey);
+   if(backupKey===SYNC_BACKUP_KEY&&existing?.startsWith(BACKUP_REF)){
+    await backupValue(existing,previous,true);
+    if(await backupValue(existing)!==previous)throw Error('同期前のバックアップを確認できませんでした');
+   }else{
+    await storeWithRoom(backupKey,previous,key);
+    if(localStorage.getItem(backupKey)!==previous)throw Error('取込前のバックアップを確認できませんでした');
+   }
   }
+  // The candidate has been read back and decrypted. Release temporary space before swapping the active value.
+  if(localStorage.getItem(STAGING_KEY)===payload)localStorage.removeItem(STAGING_KEY);
   if(localStorage.getItem(SECURE_KEY)!==previous)throw Error('別の画面で記録が更新されました。再読み込みしてください。');
   try{
    localStorage.setItem(SECURE_KEY,payload);
@@ -1125,7 +1176,7 @@ function saveCandidate(candidate,{retainBackup=false}={}){
  const task=writeQueue.catch(()=>{}).then(run).catch(cause=>{
   if(generation===writeGeneration){writeGeneration++;state=JSON.parse(persistedSnapshot);}
   persistent=false;
-  const error=Error(cause.isDataSaveError?cause.message:'保存できませんでした。変更前のデータを維持しています。容量や別画面の操作を確認してください。\n'+cause.message);
+  const error=Error(quotaError(cause)?'端末の保存容量が不足しています。元の記録は保持されています。サイトデータを消さず、端末の空き容量を確認して再試行してください。':cause.isDataSaveError?cause.message:'保存できませんでした。変更前のデータを維持しています。容量や別画面の操作を確認してください。\n'+cause.message);
   error.isDataSaveError=true;reportDataError(error);throw error;
  });
  // Keep a handled queue for lock/retry, but return the rejecting operation to callers.
@@ -1570,15 +1621,35 @@ async function applyJSONImport(mode=$('json-import-mode').value){
  }catch(error){$('json-import-error').hidden=false;$('json-import-error').textContent=dataErrorText(error);return false;}
  finally{importBusy=false;$('app-root').inert=false;$('json-import-apply').disabled=false;$('restore-trigger').disabled=false;}
 }
-function recoveryKeys(){const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key===RECOVERY_KEY||key?.startsWith(IMPORT_BACKUP_PREFIX))keys.push(key);}return keys.sort().reverse();}
+function recoveryKeys(){const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key===RECOVERY_KEY||key===SYNC_BACKUP_KEY||key?.startsWith(IMPORT_BACKUP_PREFIX))keys.push(key);}return keys.sort().reverse();}
 function renderRecoveryOptions(){
  const select=$('data-recovery-select');if(!select)return;select.replaceChildren();
- for(const key of recoveryKeys()){const option=document.createElement('option');option.value=key;option.textContent=key===RECOVERY_KEY?'データ保護開始時の原本':key.slice(IMPORT_BACKUP_PREFIX.length,IMPORT_BACKUP_PREFIX.length+19).replace('T',' ')+' UTC の取込前';select.append(option);}
+ $('compact-backups').onclick=async()=>{
+  const key=secretKey,button=$('compact-backups'),result=$('compact-result');
+  if(!key||button.disabled)return;
+  button.disabled=true;let count=0;
+  try{
+   await writeQueue;
+   const move=async()=>{
+    for(const name of recoveryKeys()){
+     if(key!==secretKey)throw Error('再度ロックを解除してください');
+     if(await moveBackup(name,key))count++;
+    }
+    const stage=localStorage.getItem(STAGING_KEY);
+    if(stage&&stage===localStorage.getItem(SECURE_KEY))localStorage.removeItem(STAGING_KEY);
+   };
+   if(navigator.locks?.request)await navigator.locks.request(SECURE_KEY,move);else await move();
+   result.textContent=count+'件のバックアップを端末内で照合・移動しました。保存または受信をもう一度お試しください。';
+  }catch(error){result.textContent=count+'件を移動しました。処理を中断しました。'+error.message;}
+  finally{button.disabled=false;}
+ };
+ for(const key of recoveryKeys()){const option=document.createElement('option');option.value=key;option.textContent=key===SYNC_BACKUP_KEY?'直近の同期前':key===RECOVERY_KEY?'データ保護開始時の原本':key.slice(IMPORT_BACKUP_PREFIX.length,IMPORT_BACKUP_PREFIX.length+19).replace('T',' ')+' UTC の取込前';select.append(option);}
  $('data-recovery-preview').disabled=!select.options.length;
 }
 async function previewRecovery(){
  const key=$('data-recovery-select').value;if(!recoveryKeys().includes(key))throw Error('原本を選んでください');
- const raw=JSON.parse(await readSealed(localStorage.getItem(key))),prepared=Safety.prepare(raw,{sanitize,today:iso()});
+ const stored=localStorage.getItem(key),payload=stored?.startsWith(BACKUP_REF)?await backupValue(stored):stored;
+ const raw=JSON.parse(await readSealed(payload)),prepared=Safety.prepare(raw,{sanitize,today:iso()});
  pendingJSONImport={prepared,beforeSnapshot:JSON.stringify(state)};$('json-import-mode').value='restore';previewJSONImport();
 }
 
@@ -2713,7 +2784,7 @@ function init(){
          if(release&&!candidate.foodSyncInbox)candidate={...candidate,foodSyncInbox:snapshot.source};
          if(candidate!==state){
            if(Safety.validate(candidate,iso()).length)throw Error('保存前の照合で問題が見つかりました');
-           await saveCandidate(candidate,{retainBackup:true});
+           await saveCandidate(candidate,choice?{retainBackup:true}:{syncBackup:true});
            if(secretKey!==key)return;
            state=candidate;
          }
