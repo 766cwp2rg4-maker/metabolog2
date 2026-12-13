@@ -146,7 +146,7 @@
       raw.workouts.forEach((workout, index) => {
         const path = `$.workouts[${index}]`; if (!dict(workout, path)) return;
         dateKey(workout.date, path + '.date');
-        if (workout.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(workout.time)) issue(path + '.time', '時刻はHH:MM形式で指定してください。');
+        if (workout.time !== undefined && workout.time !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(workout.time)) issue(path + '.time', '時刻はHH:MM形式で指定してください。');
         text(workout.gym, 10000, path + '.gym'); text(workout.note, 100000, path + '.note');
         if (list(workout.exercises, path + '.exercises')) { if (!workout.exercises.length) issue(path + '.exercises', '1種目以上必要です。'); ids(workout.exercises, path + '.exercises'); workout.exercises.forEach((v, i) => exercise(v, `${path}.exercises[${i}]`)); }
       });

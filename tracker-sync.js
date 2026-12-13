@@ -14,6 +14,20 @@ function date(value){
   return value;
 }
 const muscles=['胸','背中','肩','脚（前）','脚（後）・臀部','腕（二頭）','腕（三頭）','腹筋・体幹','ふくらはぎ','その他'];
+function workoutTime(value){
+  if(value==null||value==='')return '';
+  const match=typeof value==='string'&&/^(\d{1,2}):([0-5]\d)(?::00)?$/.exec(value.normalize('NFKC').trim());
+  if(!match||Number(match[1])>23)throw Error('筋トレの時刻は18:30の形式で指定してください。不明な場合は空欄にできます');
+  return match[1].padStart(2,'0')+':'+match[2];
+}
+function workoutNumber(value,unit,min,max,integer,label){
+  if(typeof value==='string'){
+    const normalized=value.normalize('NFKC').trim();
+    const digits=normalized.replace(unit,'').trim();
+    if(/^\d+(?:\.\d+)?$/.test(digits))value=Number(digits);
+  }
+  try{return number(value,min,max,integer);}catch{throw Error(label+'は'+min+'〜'+max+'の'+(integer?'整数':'数値')+'で指定してください');}
+}
 export const cloudTypes={body_logs:'身体',workout_logs:'筋トレ',daily_plans:'週間予算',nutrition_goals:'PFC目標',diet_plans:'計画',weekly_reports:'週間分析'};
 
 function fields(record,today){
@@ -41,18 +55,23 @@ function fields(record,today){
     });
   }
   if(table==='workout_logs'){
-    if(!/^workout-[a-z0-9-]{1,60}$/.test(id)||!Array.isArray(p.exercises)||!p.exercises.length||
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time))throw Error('筋トレのID・時刻・種目を確認してください');
+    if(!/^[a-zA-Z0-9_-]{1,90}$/.test(id)||['constructor','prototype','__proto__'].includes(id))
+      throw Error('筋トレの記録IDは90文字以内の英数字・ハイフン・アンダースコアで指定してください');
+    const time=workoutTime(p.time);
+    if(!Array.isArray(p.exercises)||!p.exercises.length)throw Error('筋トレの exercises に種目を1件以上指定してください');
     const exercises=p.exercises.map((ex,i)=>{
-      if(!muscles.includes(ex.muscle))throw Error('筋トレの部位を確認してください');
-      return {id:'set-'+(i+1),muscle:ex.muscle,name:text(ex.name,60),weight:number(ex.weight,0,1000),
-        reps:number(ex.reps,1,100,true),sets:number(ex.sets,1,15,true)};
+      const label='筋トレ '+(i+1)+'種目目の';
+      if(!ex||typeof ex!=='object'||typeof ex.name!=='string'||!ex.name.trim())throw Error(label+'種目名を指定してください');
+      const muscle=ex.muscle||'その他';
+      if(!muscles.includes(muscle))throw Error(label+'部位を確認してください（未分類は「その他」）');
+      return {id:'set-'+(i+1),muscle,name:text(ex.name,60),weight:workoutNumber(ex.weight,/kg$/i,0,1000,false,label+'重量（kg）'),
+        reps:workoutNumber(ex.reps,/回$/,1,100,true,label+'回数'),sets:workoutNumber(ex.sets,/セット$/,1,15,true,label+'セット数')};
     });
     const details=p.exercises.map(ex=>{
       if(ex.kind!=null&&!['main','warmup'].includes(ex.kind))throw Error('セット種別を確認してください');
       return {kind:ex.kind??'main',rpe:null,sets:[]};
     });
-    return [['workouts',id,{id,date:day,time:p.time,gym:p.gym?text(p.gym,90):'',note:p.note?text(p.note,200):'',exercises}],['trainingDetails',id,details]];
+    return [['workouts',id,{id,date:day,time,gym:p.gym?text(p.gym,90):'',note:p.note?text(p.note,200):'',exercises}],['trainingDetails',id,details]];
   }
   if(id!==(table==='diet_plans'?'plan-':'report-')+day)throw Error('計画・分析の日付とIDを確認してください');
   return [['aiNotes',id,{date:day,type:cloudTypes[table],summary:text(p.summary,10000)}]];
@@ -104,6 +123,7 @@ export function applyTracker(state,records,today){
     const values=[];
     for(const [area,id,value] of record.deleted?[]:fields(record,today)){
       const original=read(next,area,id);
+      if(record.table==='workout_logs'&&!old&&original!==null)throw Error('端末の筋トレと記録IDが重複しています。別の記録IDを指定してください');
       if(Object.entries(next.trackerReceipts??{}).some(([k,r])=>k!==key&&r.values.some(([a,b])=>a===area&&b===id)))
         throw Error('同じ日付の設定が重複しています');
       values.push([area,id,value,structuredClone(original)]);

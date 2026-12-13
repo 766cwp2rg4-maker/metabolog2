@@ -726,7 +726,7 @@ const shift=(date,n)=>{const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+
 const bounded=(v,a,b)=>Number.isFinite(Number(v))&&v!==''&&v!==null&&v!==undefined&&Number(v)>=a&&Number(v)<=b?Number(v):null;
 const text=(v,max)=>String(v??'').trim().slice(0,max);
 function cleanExercise(e){if(!e||!MUSCLES.includes(e.muscle))return null;const reps=bounded(e.reps,1,100),sets=bounded(e.sets,1,15),weight=bounded(e.weight,0,1000);if([reps,sets,weight].some(v=>v===null))return null;return {id:text(e.id,90)||'ex-'+Math.random().toString(36).slice(2),muscle:e.muscle,name:text(e.name,60),weight,reps,sets};}
-function cleanWorkout(w,today){if(!w||!validDate(w.date)||w.date>today)return null;const ex=Array.isArray(w.exercises)?w.exercises.map(cleanExercise).filter(Boolean):[];if(!ex.length)return null;const t=/^([01]\d|2[0-3]):[0-5]\d$/.test(w.time||'')?w.time:'12:00';return {id:text(w.id,90)||'wo-'+Math.random().toString(36).slice(2),date:w.date,time:t,gym:text(w.gym,90),note:text(w.note,200),exercises:ex};}
+function cleanWorkout(w,today){if(!w||!validDate(w.date)||w.date>today)return null;const ex=Array.isArray(w.exercises)?w.exercises.map(cleanExercise).filter(Boolean):[];if(!ex.length)return null;const t=/^([01]\d|2[0-3]):[0-5]\d$/.test(w.time||'')?w.time:(w.time===''?'':'12:00');return {id:text(w.id,90)||'wo-'+Math.random().toString(36).slice(2),date:w.date,time:t,gym:text(w.gym,90),note:text(w.note,200),exercises:ex};}
 function cleanWorkouts(a,today){return Array.isArray(a)?a.map(x=>cleanWorkout(x,today)).filter(Boolean):[];}
 function getWeekStats(workouts,from){const to=shift(from,7);const list=workouts.filter(w=>w.date>=from&&w.date<to);const tally={};for(const w of list)for(const ex of w.exercises)tally[ex.muscle]=(tally[ex.muscle]||0)+ex.sets;return {sessions:list.length,sets:Object.values(tally).reduce((a,b)=>a+b,0),tally,workouts:list};}
 const exerciseKey=ex=>JSON.stringify([ex.muscle,(ex.name||'').trim().toLocaleLowerCase()]);
@@ -2049,7 +2049,7 @@ function cleanV6(source){
  }
  d.trash=array(source.trash,25).filter(x=>x&&['meal','food','workout'].includes(x.type)&&x.data&&typeof x.data==='object').map(x=>({type:x.type,data:x.data,at:cleanText(x.at,28)}));
  for(const [gym,machines] of Object.entries(source.gymMachines||{}))d.gymMachines[cleanText(gym,90)]=array(machines,80).map(m=>cleanText(m,70)).filter(Boolean);
- for(const [w,details] of Object.entries(source.trainingDetails||{}))if(Array.isArray(details))d.trainingDetails[cleanText(w,90)]=details.map(x=>({rpe:int(x?.rpe,1,10),sets:Array.isArray(x?.sets)?x.sets.map(z=>({weight:int(z.weight,0,1000),reps:int(z.reps,1,100)})).filter(z=>z.weight!==null&&z.reps!==null):[]}));
+ for(const [w,details] of Object.entries(source.trainingDetails||{}))if(Array.isArray(details))d.trainingDetails[cleanText(w,90)]=details.map(x=>({...(['main','warmup'].includes(x?.kind)?{kind:x.kind}:{}),rpe:int(x?.rpe,1,10),sets:Array.isArray(x?.sets)?x.sets.map(z=>({weight:int(z.weight,0,1000),reps:int(z.reps,1,100)})).filter(z=>z.weight!==null&&z.reps!==null):[]}));
  d.goalWeight=int(source.goalWeight,20,200);
  d.trendDays=[7,14,30].includes(source.trendDays)?source.trendDays:14;
  d.reportDate=validDay(source.reportDate)?source.reportDate:'';
