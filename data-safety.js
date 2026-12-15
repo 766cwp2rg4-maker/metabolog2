@@ -107,6 +107,11 @@
         dateKey(day,path+'.dailyGoals.'+day,true);
         if(!Number.isInteger(goal)||goal<0||goal>10000)issue(path+'.dailyGoals.'+day,'日別予算は0〜10,000の整数にしてください。');
       }
+      if(s.localPlanWeeks!==undefined && dict(s.localPlanWeeks,path+'.localPlanWeeks')) for(const [week, keep] of Object.entries(s.localPlanWeeks)){
+        const p=path+'.localPlanWeeks.'+week;
+        dateKey(week,p,true);
+        if(keep!==true||(isDay(week)&&new Date(week+'T12:00:00Z').getUTCDay()!==1))issue(p,'端末を優先する週の設定を確認してください。');
+      }
       for (const [key, min, max] of [['baseline', 900, 5000], ['dailyOffset', -4000, 4000], ['offset', -4000, 4000], ['heightCm', 100, 230], ['fatGoalMin', 2, 80], ['fatGoalMax', 2, 80], ['muscleGoal', 1, 150], ['proteinGoalG', 0, 400], ['dietaryFatGoalG', 0, 250], ['carbGoalG', 0, 800]]) num(s[key], min, max, path + '.' + key);
       choice(s.theme, ['green', 'blue', 'red', 'dark'], path + '.theme');
       if (s.fatGoalMin != null && s.fatGoalMax != null && s.fatGoalMin > s.fatGoalMax) issue(path + '.fatGoalMin', '目標の下限が上限を超えています。');
@@ -284,6 +289,8 @@
     }
     out.workouts = rows(current.workouts, incoming.workouts, '$.workouts');
     out.settings = { ...clone(source.settings || {}), ...clone(current.settings || {}), weekPlans: combine(current.settings?.weekPlans || {}, source.settings?.weekPlans || {}, '$.settings.weekPlans') };
+    if(current.settings?.localPlanWeeks||source.settings?.localPlanWeeks)
+      out.settings.localPlanWeeks={...source.settings?.localPlanWeeks,...current.settings?.localPlanWeeks};
     out.v6 = clone(current.v6 || {});
     if(current.settings?.dailyGoals||source.settings?.dailyGoals)out.settings.dailyGoals=combine(current.settings?.dailyGoals||{},source.settings?.dailyGoals||{},'$.settings.dailyGoals');
     for (const [key, value] of Object.entries(source.v6 || {})) {

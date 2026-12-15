@@ -1529,11 +1529,13 @@ async function saveWeekPlan(){if(!updateWeekRemainder())return toast('目標の�
  const goals=Array.from(document.querySelectorAll('#weekly-rows [data-weekday]')).map(el=>Number(el.value));
  const total=goals.reduce((a,b)=>a+b,0),oldTotal=getWeekBudget(selectedWeek);
  if(total!==oldTotal)return toast('週合計が一致しません');
- clearDailyOverrides(selectedWeek);state.settings.weekPlans[selectedWeek]={goals,total,autoIndex:Number($('auto-weekday').value),basis:currentEstimate(),offset:state.settings.dailyOffset};
- await save();updateAll();fillEntry();toast('1週間の目標を保存しました');
+ clearDailyOverrides(selectedWeek);keepLocalPlan(selectedWeek);state.settings.weekPlans[selectedWeek]={goals,total,autoIndex:Number($('auto-weekday').value),basis:currentEstimate(),offset:state.settings.dailyOffset};
+ await save();updateAll();fillEntry();toast('1週間の目標を端末に保存しました。同期でも端末版を優先します');
 }
+// Save this alongside the budget in the encrypted device state, not in the Sheets journal.
+function keepLocalPlan(day){(state.settings.localPlanWeeks??={})[weekStart(day)]=true;}
 function clearDailyOverrides(start){if(state.settings.dailyGoals)for(let i=0;i<7;i++)delete state.settings.dailyGoals[Core.shift(start,i)];}
-async function resetWeekPlan(){if(!confirm('この週の個別設定を解除して、現在の週平均目標に戻しますか？'))return;clearDailyOverrides(selectedWeek);delete state.settings.weekPlans[selectedWeek];await save();updateAll();fillEntry();toast('個別設定を解除しました');}
+async function resetWeekPlan(){if(!confirm('この週の個別設定を解除して、現在の週平均目標に戻しますか？'))return;clearDailyOverrides(selectedWeek);keepLocalPlan(selectedWeek);delete state.settings.weekPlans[selectedWeek];await save();updateAll();fillEntry();toast('個別設定を解除しました');}
 async function saveOffset(){const offset=selectedOffset();if(offset===null||currentEstimate()+offset<0)return toast('差分の値を見直してください');state.settings.dailyOffset=offset;await save();updateAll();fillEntry();toast('週平均目標を更新しました。個別設定済みの週は維持されます');}
 function syncQuickFoodButton(){
  const chosen=$('food-choice').value;
@@ -2144,9 +2146,9 @@ async function v6Rollover(){const prev=Core.shift(selectedWeek,-7),dates=Array.f
  if(Object.prototype.hasOwnProperty.call(state.v6.rolloverApplied,selectedWeek))return toast('この週は繰越済み');const delta=Math.max(-1500,Math.min(1500,getWeekBudget(prev)-dates.reduce((s,d)=>s+(getEntry(d).calories||0),0)));
  const plan=state.settings.weekPlans[selectedWeek],total=(plan?plan.total:defaultDailyGoal()*7)+delta;
  if(total<0)return toast('繰越後の予算がマイナスになります');const base=Math.floor(total/7),goals=Array(7).fill(base);goals[6]+=total-base*7;
- clearDailyOverrides(selectedWeek);state.settings.weekPlans[selectedWeek]={goals,total,autoIndex:6,basis:currentEstimate(),offset:state.settings.dailyOffset};state.v6.rolloverApplied[selectedWeek]=delta;await save();updateAll();toast(`先週の${delta>=0?'+':''}${fmt(delta)} kcalを今週に反映`);}
+ clearDailyOverrides(selectedWeek);keepLocalPlan(selectedWeek);state.settings.weekPlans[selectedWeek]={goals,total,autoIndex:6,basis:currentEstimate(),offset:state.settings.dailyOffset};state.v6.rolloverApplied[selectedWeek]=delta;await save();updateAll();toast(`先週の${delta>=0?'+':''}${fmt(delta)} kcalを今週に反映`);}
 async function v6Relax(){const week=selectedWeek,plan=state.settings.weekPlans[week],total=(plan?plan.total:defaultDailyGoal()*7)+1400;if(total>70000)return toast('週予算が大きすぎます');const goals=plan?[...plan.goals]:Array(7).fill(defaultDailyGoal());goals.forEach((v,i)=>goals[i]=v+200);
- clearDailyOverrides(week);state.settings.weekPlans[week]={goals,total,autoIndex:plan?.autoIndex??6,basis:currentEstimate(),offset:state.settings.dailyOffset};await save();updateAll();toast('この週の予算を＋1,400kcalしました');}
+ clearDailyOverrides(week);keepLocalPlan(week);state.settings.weekPlans[week]={goals,total,autoIndex:plan?.autoIndex??6,basis:currentEstimate(),offset:state.settings.dailyOffset};await save();updateAll();toast('この週の予算を＋1,400kcalしました');}
 // ----- Body weight, energy, food and step analysis -----
 function v6Avg(weights,window){let i=0,sum=0;return weights.map((p,j)=>{sum+=p.value;while(i<j&&weights[i].date<Core.shift(p.date,1-window)){sum-=weights[i].value;i++;}return {date:p.date,value:sum/(j-i+1)};});}
 function v6Plot(target,series,unit=''){const root=$(target);if(!root)return;const values=series.flatMap(x=>x.values.filter(p=>Number.isFinite(p.value)));if(values.length<2){root.innerHTML='<p class="subtext">表示できるデータがまだありません</p>';return;}
@@ -2436,7 +2438,7 @@ function wireV7(){
  $('v7-appearance').onchange=async()=>{state.settings.appearance=$('v7-appearance').value;await save();applyTheme();};window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(secretKey)applyTheme();});
  $('v7-prev').onclick=()=>{v7WeekOffset--;v7Planner();};$('v7-next').onclick=()=>{v7WeekOffset++;v7Planner();};
  $('v7-redistribute').onclick=redistributeV7;
- $('v7-save-budget').onclick=async()=>{const goals={...state.settings.dailyGoals};for(const e of $('v7-dates').querySelectorAll('input')){const value=int(e.value,0,10000);if(!Number.isInteger(value))return toast('0〜10,000の整数で入力してください');goals[e.dataset.budget]=value;}state.settings.dailyGoals=goals;await save();updateAll();v7Planner();toast('日別予算を保存しました');};
+ $('v7-save-budget').onclick=async()=>{const goals={...state.settings.dailyGoals},dates=[];for(const e of $('v7-dates').querySelectorAll('input')){const value=int(e.value,0,10000);if(!Number.isInteger(value))return toast('0〜10,000の整数で入力してください');goals[e.dataset.budget]=value;dates.push(e.dataset.budget);}state.settings.dailyGoals=goals;dates.forEach(keepLocalPlan);await save();updateAll();v7Planner();toast('日別予算を端末に保存しました。同期でも端末版を優先します');};
  $('v7-csv').onchange=async e=>{const f=e.target.files[0];try{if(!f)return;if(f.size>20*1024*1024)throw Error('20MB以下のCSVを選択してください');const raw=window.V7.importCSV(await f.text());await importJSON({text:async()=>JSON.stringify(raw)});if(pendingJSONImport){$('json-import-mode').value='merge';$('json-import-mode').disabled=true;previewJSONImport();}}catch(error){cancelJSONImport();$('json-import-result').textContent=dataErrorText(error);}finally{e.target.value='';}};
  window.visualViewport?.addEventListener('resize',()=>document.body.classList.toggle('keyboard-open',innerHeight-window.visualViewport.height>140));
 }
@@ -2798,8 +2800,10 @@ function init(){
      preview:async(snapshot,key)=>{
        await writeQueue;
        if(secretKey!==key||importBusy)throw Error('保存またはロック状態が変わりました。再度受信してください');
-       const candidate=applyPhoneArchive(state,snapshot,iso(),undefined,[],day=>getDayGoal(day).value);
+       const weeklyLocal=new Set();
+       const candidate=applyPhoneArchive(state,snapshot,iso(),undefined,[],day=>getDayGoal(day).value,weeklyLocal);
        if(Safety.validate(candidate,iso()).length)throw Error('食事の保存前照合に失敗しました');
+       return weeklyLocal;
      },
      commit:async(change,key)=>{
        if(importBusy)throw Error('保存中です。終了後に再度お試しください');

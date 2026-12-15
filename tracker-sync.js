@@ -122,7 +122,12 @@ function weeklyPlanReview(state,record,old,incoming,effectiveGoal){
   return {id:record.id,rev:record.rev,priorRev:old?.rev??null,deleted:record.deleted,
     payload:structuredClone(record.payload),changes};
 }
-export function applyTracker(state,records,today,{weeklyHolds,weeklyChoice,effectiveGoal}={}){
+function devicePlanWeek(day){
+  const d=new Date(day+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+  return d.toISOString().slice(0,10);
+}
+export function applyTracker(state,records,today,{weeklyHolds,weeklyChoice,effectiveGoal,weeklyLocal,devicePreferredPlans}={}){
   const prior=state.trackerReceipts??{};
   const keys=new Set(records.map(r=>r.table+'/'+r.id));
   if(Object.keys(prior).some(key=>!keys.has(key)))throw Error('以前に反映した記録の履歴が欠けています');
@@ -138,6 +143,14 @@ export function applyTracker(state,records,today,{weeklyHolds,weeklyChoice,effec
       continue;
     }
     const incoming=record.deleted?[]:fields(record,today);
+    // Never replay edits or deletions over a week explicitly saved on this device.
+    // Include prior fields for sheet deletions and check overlap for legacy non-Monday records.
+    if(weekly&&(devicePreferredPlans?.has(record.id)||[...incoming,...(old?.values??[])].some(([area,day])=>
+      area==='dailyGoals'&&next.settings.localPlanWeeks?.[devicePlanWeek(day)]===true))){
+      if(adopting)throw staleChoice();
+      weeklyLocal?.add(record.id);
+      continue;
+    }
     for(const [area,id] of incoming){
       if(record.table==='workout_logs'&&!old&&read(next,area,id)!==null)throw Error('端末の筋トレと記録IDが重複しています。別の記録IDを指定してください');
       if(Object.entries(next.trackerReceipts??{}).some(([k,r])=>k!==key&&r.values.some(([a,b])=>a===area&&b===id)))

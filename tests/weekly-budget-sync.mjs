@@ -3,6 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyPhoneArchive as merge} from '../phone.js';
+import {reviewFoods} from "../food-review.js";
+import {eventColumns} from "../journal.js";
 const day='2026-12-14', today='2026-12-15', id='week-'+day, source='synthetic-sheet';
 const receipt='daily_plans/'+id;
 const snap=(tracker,records=[],sheet=source)=>({source:sheet,rows:[],records,tracker,stalePhoneEdits:new Set()});
@@ -91,4 +93,79 @@ test('legacy weekly editor already matches the incoming targets after clearing o
   assert.equal(next.trackerReceipts[receipt].rev,2);
   assert.equal(next.settings.weekPlans[day].goals[0],1400);
   assert.equal(next.entries[day].meals.length,1);
+});
+
+test('a locally saved week wins on first receipt, while different weeks and meals still arrive',()=>{
+  const local=baseline();
+  local.settings.localPlanWeeks={[day]:true};
+  const other='2026-12-21';
+  const later={...v1,id:'week-'+other,payload:{...v1.payload,date:other}};
+  const holds=[];
+  const next=merge(local,snap([v1,later],[meal]),today,null,holds);
+  assert.deepEqual(holds,[]);
+  assert.equal(next.settings.dailyGoals[day],1470);
+  assert.equal(next.habitPlans[day],'original phone habit');
+  assert.equal(next.trackerReceipts[receipt],undefined);
+  assert.equal(next.settings.dailyGoals[other],1800);
+  assert.equal(next.entries[day].meals.length,1);
+  assert.equal(merge(next,snap([v1,later],[meal]),today),next);
+});
+
+test('pinned weeks survive revision, delete, serialized reload and a stale adopt button',()=>{
+  const {held,choice}=fromConflict();
+  held.settings.localPlanWeeks={[day]:true};
+  const local=JSON.parse(JSON.stringify(held));
+  const original=structuredClone(local);
+  assert.equal(merge(local,snap([v2],[meal]),today),local);
+  assert.equal(merge(local,snap([del],[meal]),today),local);
+  assert.deepEqual(local,original);
+  assert.throws(()=>merge(local,snap([v2],[meal]),today,choice),/変わりました/);
+});
+
+test('non-Monday sheet week cannot partially overwrite a pinned Monday week',()=>{
+  const local=baseline();
+  local.settings.localPlanWeeks={[day]:true};
+  const sunday='2026-12-13';
+  const overlapping={...v1,id:'week-'+sunday,payload:{...v1.payload,date:sunday}};
+  const next=merge(local,snap([overlapping]),today);
+  assert.deepEqual(next.settings,local.settings);
+  assert.deepEqual(next.habitPlans,local.habitPlans);
+  assert.equal(next.trackerReceipts,undefined);
+});
+
+test('approval lists food alone when a local week is pinned, without removing source history',async()=>{
+  const local=baseline();
+  local.settings.localPlanWeeks={[day]:true};
+  const stamp='2026-12-15T01:20:00Z';
+  const rows=[
+    ['op-test-week','daily_plans',id,'0','create','chatgpt',stamp,JSON.stringify(v1.payload)],
+    ['op-test-meal','food_logs',meal.id,'0','create','chatgpt',stamp,JSON.stringify(meal.payload)],
+  ];
+  const memo=new Map(), storage={getItem:k=>memo.get(k)??null,setItem:(k,v)=>memo.set(k,v)};
+  let archive=[];
+  const client={
+    archiveMetadata:async name=>({
+      mimeType:'application/vnd.google-apps.spreadsheet',trashed:false,ownedByMe:true,
+      shared:false,permissions:[{type:'user',role:'owner'}],
+      appProperties:name===source?{}:{metabologInbox:source}
+    }),
+    read:async()=>structuredClone(rows),
+    findArchives:async()=>({files:[{id:'separate-archive'}]}),
+    archiveValues:async()=>structuredClone(archive),
+    extendArchive:async(name,start,tail)=>{assert.equal(name,'separate-archive');assert.equal(start,archive.length+1);archive.push(...tail);},
+  };
+  const snapshot=await reviewFoods(client,storage,source,async s=>{
+    const pinned=new Set();
+    merge(local,s,today,null,[],undefined,pinned);
+    return pinned;
+  },(details,proposed)=>{
+    assert.deepEqual(proposed,[rows[1]]);
+    assert.ok(!details.includes('週間予算'));
+    return true;
+  });
+  assert.deepEqual(archive,[eventColumns,...rows]);
+  assert.deepEqual(snapshot.devicePreferredPlans,new Set([id]));
+  const after=merge(local,snapshot,today);
+  assert.equal(after.settings.dailyGoals[day],1470);
+  assert.equal(after.entries[day].meals.length,1);
 });

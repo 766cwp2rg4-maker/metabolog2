@@ -20,7 +20,7 @@ export async function readPhoneArchive(client,id){
   return {source,rows,records:labFoodRecords(history.records),stalePhoneEdits:history.stalePhoneEdits};
 }
 
-export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneEdits},today,choice,weeklyHolds=[],effectiveGoal){
+export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneEdits,devicePreferredPlans},today,choice,weeklyHolds=[],effectiveGoal,weeklyLocal){
   const weeklyChoice=choice?.kind==='weekly-plan'?choice:null;
   if(weeklyChoice&&(weeklyChoice.sheet!==source||!tracker))throw Error('週間予算の受付先を再確認してください');
   if(state.foodSyncInbox && state.foodSyncInbox!==source)throw Error('登録済みの受付用シートと異なります');
@@ -28,7 +28,7 @@ export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneE
   if(state.labMealReceipt)receipts.push('demo-rice');
   const ids=new Set(records.map(r=>r.id));
   if(receipts.some(id=>!ids.has(id)))throw Error('以前に保存した食事の履歴が欠けています');
-  let next=tracker?applyTracker(state,tracker,today,{weeklyHolds,weeklyChoice,effectiveGoal}):state;
+  let next=tracker?applyTracker(state,tracker,today,{weeklyHolds,weeklyChoice,effectiveGoal,weeklyLocal,devicePreferredPlans}):state;
   const outbox=state.phoneOutbox??[];
   if(outbox.some(item=>item.source!==source))throw Error('送信待ちの受付先が一致しません');
   const bases={...next.phoneMealBases},pending={};
@@ -317,7 +317,7 @@ export function setupPhone({session,apply,current,commit,preview,nextWeekPlan,we
         localStorage.setItem('foodSync.last',syncTime.textContent);
       }
       const pending=current().phoneMealPending??{};
-      status.textContent='受信済み：食事 '+snapshot.records.filter(r=>!r.deleted&&!pending[r.id]).length+'件'+(release?'、その他の記録 '+snapshot.tracker.filter(r=>!r.deleted&&!weeklyHolds.some(hold=>r.table==='daily_plans'&&hold.id===r.id)).length+'件':'')+(sent?(release?'。送信済み。「Googleで認証して受信」で確定 ':'。受付済み・PCでの確定待ち ')+sent+'件':'')+
+      status.textContent='受信済み：食事 '+snapshot.records.filter(r=>!r.deleted&&!pending[r.id]).length+'件'+(release?'、その他の記録 '+snapshot.tracker.filter(r=>!r.deleted&&current().trackerReceipts?.[r.table+'/'+r.id]?.rev===r.rev).length+'件':'')+(sent?(release?'。送信済み。「Googleで認証して受信」で確定 ':'。受付済み・PCでの確定待ち ')+sent+'件':'')+
         (Object.keys(pending).length?'。食事の反映保留 '+Object.keys(pending).length+'件':'')+(weeklyHolds.length?'。週間予算の反映保留 '+weeklyHolds.length+'件':'')+(heldSends.length?'。送信保留 '+heldSends.join('、'):'');
       comparison.replaceChildren();
       if(firstConflict){status.textContent+='。'+firstConflict.message;showConflict(firstConflict.item,firstConflict.remote,key);}

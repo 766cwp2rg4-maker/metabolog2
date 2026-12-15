@@ -21,10 +21,11 @@ export async function reviewFoods(client,storage,source,preview,accept){
   const rows=await client.read(source);
   const snapshot=foodSnapshot(source,rows);
   const review=await inspectHistory(storage,source,rows);
-  await preview(snapshot);
-  if(review.added.length){
+  snapshot.devicePreferredPlans=await preview(snapshot);
+  const proposed=review.added.filter(row=>row[1]!=='daily_plans'||!snapshot.devicePreferredPlans?.has(row[2]));
+  if(proposed.length){
     const verbs={create:'追加',replace:'訂正',delete:'削除',restore:'復元'};
-    const details=review.added.map(row=>{
+    const details=proposed.map(row=>{
       const food=JSON.parse(row[7]);
       if(row[1]==='daily_plans'&&food&&Array.isArray(food.goals)&&food.goals.length===7&&
          /^\d{4}-\d\d-\d\d$/.test(food.date)&&Number.isFinite(Date.parse(food.date))){
@@ -37,7 +38,7 @@ export async function reviewFoods(client,storage,source,preview,accept){
       if(row[1]!=='food_logs')return cloudTypes[row[1]]+' '+verbs[row[4]]+'　'+row[2]+' '+(food?JSON.stringify(food):'');
       return verbs[row[4]]+'　'+(food?food.date+' '+food.name+(food.grams==null?'':' '+food.grams+' g')+'・'+food.kcal+' kcal　P '+(food.p??'—')+' / F '+(food.f??'—')+' / C '+(food.c??'—'):row[2]);
     });
-    if(!accept(details.join('\n'),review.added))throw Error('反映を保留しました。同期ボタンから内容を確認できます');
+    if(!accept(details.join('\n'),proposed))throw Error('反映を保留しました。同期ボタンから内容を確認できます');
   }
   if(!review.previous||review.added.length)
     await approveHistory(storage,source,review,await client.read(source));
