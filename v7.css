@@ -101,3 +101,121 @@ html[data-theme=dark] {--cal-color:#74cbb0;--p-color:#83bff2;--f-color:#f5b664;-
  .daily-totals {padding-top:6px;margin-top:5px;}
  .macro-heading {margin-top:5px;}
 }
+
+/* Mobile journal: today, add, review and adjust without opening the legacy reports. */
+.app {--m9-muted:color-mix(in srgb,var(--soft) 75%,var(--ink));}
+.app .topbar {margin-bottom:6px;padding-block:0 5px;}
+.app > .topbar + details.card:not([open]) {margin:0;padding:0 12px;background:transparent;border:0;box-shadow:none;}
+.app > .topbar + details.card > summary {min-height:44px;line-height:1.5;padding:11px 0;color:var(--accent-ink);font-size:14px;font-weight:650;cursor:pointer;}
+.app .daily-heading {margin:8px 0 12px;}
+.app .daily-heading time {font-size:14px;color:var(--m9-muted);font-weight:550;}
+.app .daily-card,.m9-panel {padding:16px clamp(14px,4vw,22px);border:1px solid var(--line);border-radius:20px;background:var(--paper);font-variant-numeric:tabular-nums;}
+.app .daily-card {background:linear-gradient(155deg,var(--mint),var(--paper) 55%);border-color:color-mix(in srgb,var(--line) 70%,var(--primary));}
+.daily-energy {gap:6px;}
+.daily-energy > div:first-child {min-width:0;overflow-wrap:anywhere;font-weight:550;}
+.daily-card .daily-energy h2 {color:var(--accent-ink);font-size:14px;font-weight:700;}
+.daily-energy strong {font-size:clamp(39px,11vw,58px);line-height:1.1;font-weight:760;letter-spacing:-.045em;}
+.daily-card .daily-ring {width:clamp(66px,18vw,82px);flex:none;display:grid;place-items:center;mask:none;transform:none;background:conic-gradient(var(--primary) var(--progress,0%),var(--line) 0);}
+#m9-progress {display:grid;place-items:center;background:var(--paper);border-radius:50%;width:80%;height:80%;font-size:clamp(12px,3.4vw,15px);color:var(--accent-ink);overflow-wrap:anywhere;text-align:center;}
+.daily-card .daily-totals {border:0;margin-top:9px;padding:0;gap:5px 18px;flex-wrap:wrap;font-size:13px;color:var(--m9-muted);}
+.macro-heading {gap:6px;margin:12px 0 8px;padding:5px 0 0;flex-wrap:wrap;}
+.macro-heading h3 {font-size:15px;}
+#m9-pfc-view {display:flex;background:var(--bg);border-radius:12px;padding:2px;gap:2px;}
+#m9-pfc-view button {border:none;min-width:54px;border-radius:10px;background:transparent;color:var(--m9-muted);font-size:13px;font-weight:650;padding:0 10px;}
+#m9-pfc-view button[aria-pressed=true] {background:var(--ink);color:var(--paper);}
+.app :is(.macro-heading,.m9-head) .text-link {font-weight:650;font-size:13px;white-space:nowrap;padding:4px 2px;color:var(--accent-ink);margin:0;}
+.daily-card .macro-remaining {gap:12px;}
+.daily-card .macro-remaining dd {font-size:clamp(16px,4.5vw,22px);overflow-wrap:anywhere;line-height:1.35;}
+.daily-card .macro-remaining dt {font-weight:650;font-size:13px;}
+.daily-card .macro-remaining dd::after,#m9-days i {content:"";display:block;border-radius:5px;height:5px;margin-top:6px;background:linear-gradient(to right,currentColor var(--consumed,0%),var(--line) var(--consumed,0%));}
+#daily-macro-note {margin:10px 0 0;color:var(--m9-muted);}
+.daily-actions {grid-template-columns:1.65fr 1fr 1fr;gap:8px;margin:10px 0 14px;}
+body .app .daily-actions button {min-height:50px;font-size:14px;border-radius:15px;padding:4px;}
+.daily-actions button:first-child {color:#fff;background:var(--hero2);border-color:var(--hero2);font-size:15px;}
+.m9-panel {margin:12px 0;padding-block:5px 10px;}
+.m9-head {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+.m9-head h2 {margin:0;font-size:17px;letter-spacing:-.02em;}
+.m9-head h2 small {font-size:12px;font-weight:550;color:var(--m9-muted);margin-left:4px;}
+#m9-diary {color:var(--m9-muted);font-size:13px;line-height:1.5;padding-bottom:6px;}
+#m9-diary > div {display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);}
+#m9-diary > div span:nth-child(2) {font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#m9-diary b {color:var(--ink);font-size:13px;white-space:nowrap;}
+.m9-panel .v63-complete {margin:0;min-height:44px;font-size:13px;color:var(--m9-muted);border-top:1px solid var(--line);}
+.m9-panel [hidden],.m9-head [hidden] {display:none!important;}
+#m9-budget {font-size:22px;font-weight:710;letter-spacing:-.025em;}
+#m9-week-caption {font-size:13px;color:var(--m9-muted);line-height:1.55;margin:3px 0 12px;}
+#m9-days {list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:0 -5px 8px;padding:0;}
+#m9-days li {text-align:center;display:grid;gap:4px;padding:7px 1px;color:var(--m9-muted);font-size:clamp(11px,2.85vw,13px);border-radius:10px;overflow-wrap:anywhere;}
+#m9-days b {font-size:clamp(11px,3.05vw,15px);line-height:1.4;color:var(--ink);}
+#m9-days i {margin:0 2px;color:var(--primary);}
+#m9-days [aria-current=date] {background:var(--mint);color:var(--accent-ink);font-weight:700;}
+#m9-days [data-status="完了"] span:last-child {color:var(--accent-ink);font-weight:700;}
+.m9-week details,.m9-saved {border-top:1px solid var(--line);}
+.m9-week summary,.m9-saved summary {min-height:44px;padding:12px 0;font-size:14px;color:var(--accent-ink);font-weight:600;cursor:pointer;}
+.m9-week .gauge-card {margin:0 -6px;padding:4px 0;border:0;overflow-x:auto;}
+.m9-week #weekly-gauges {min-width:330px;}
+.app .daily-fold .pfc-strip {margin:0 8px 10px;}
+
+/* Date and remaining amount stay beside the active input method. */
+.m9-heading {margin:8px 0;}
+.m9-heading h1 {font-size:25px;margin:0 auto 0 0;}
+.m9-heading .text-link {min-width:44px;}
+.app [data-page=log] .log-date-card {padding:12px 14px 2px;margin:0;}
+.app .log-date-card .date-control {margin:0;}
+.app .log-date-card .date-control h2 {color:var(--m9-muted);font-size:13px;}
+#m9-log-balance {font-size:14px;font-variant-numeric:tabular-nums;}
+.app [data-page=log] .entry-switch {top:env(safe-area-inset-top,0px);padding:10px 0;gap:5px;}
+.app [data-page=log] .entry-mode {font-size:14px;min-height:46px;font-weight:650;}
+.app [data-page=log] .entry-mode.active,.app #rice-presets .selected {color:white;background:var(--hero2);border-color:var(--hero2);}
+.app [data-page=log] .entry-panel {padding:16px;box-shadow:none;}
+#meal-form,#meal-list {scroll-margin-top:calc(78px + env(safe-area-inset-top,0px));}
+.m9-projection {background:var(--mint);color:var(--accent-ink);font-size:14px;font-weight:650;padding:12px;border-radius:12px;margin:12px 0 4px;font-variant-numeric:tabular-nums;}
+.food-finder .m9-head {margin:12px 0 6px;}
+.food-finder h2 {margin:0;font-size:18px;}
+.food-finder label {font-size:14px;color:var(--m9-muted);}
+.app .entry-panel .mac-stepper button {width:44px;color:var(--accent-ink);}
+#m9-recent-search,#v7-food-query {width:100%;min-height:48px;padding:8px 12px;background:var(--field-bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;}
+#v7-food-results {display:grid;gap:0;margin-bottom:4px;}
+#v7-food-results button {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 8px;text-align:left;background:none;color:var(--ink);border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 2px;line-height:1.45;font-size:14px;overflow-wrap:anywhere;}
+#v7-food-results b {font-size:13px;font-weight:700;white-space:nowrap;color:var(--accent-ink);}
+#v7-food-results small {grid-column:1/-1;font-size:12px;color:var(--m9-muted);font-weight:500;}
+#v7-food-results button:active {background:var(--mint);}
+#v7-food-results button:disabled,#recent-list button:disabled {opacity:.55;}
+#recent-list .compact-food > div {min-width:0;overflow-wrap:anywhere;}
+#recent-list .food-detail {color:var(--m9-muted);line-height:1.6;}
+#rice-presets {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;}
+#rice-presets button {padding-inline:1px;font-size:13px;}
+#bottom-nav .nav-item.active {color:var(--accent-ink);}
+@media(max-width:360px) {
+ .app {padding-inline:12px;}
+ .daily-card .daily-totals {font-size:12px;gap:6px 10px;}
+ .daily-card .macro-remaining {gap:6px;}
+ .daily-card .macro-remaining dt,.app .macro-heading .text-link {font-size:12px;}
+ #m9-pfc-view button {padding-inline:6px;min-width:48px;}
+ body .app .daily-actions button {font-size:13px;}
+ #m9-days {gap:1px;}
+ .app .m9-heading .text-link {font-size:12px;}
+ .app [data-page=log] .entry-panel {padding:12px;}
+}
+
+/* Keep AI, manual-entry sync controls and day budgets legible on phones. */
+#bottom-nav .nav-item svg {display:block;}
+.app > .topbar + details.card[open] {padding:8px 15px 14px;line-height:1.6;overflow-wrap:anywhere;}
+.app > .topbar + details.card > label,#meal-form fieldset label,#phone-share-result label {display:block;font-size:14px;padding:8px 0;}
+.app > .topbar + details.card :is(p,small) {font-size:13px;color:var(--m9-muted);}
+.app > .topbar + details.card :is(input[type=checkbox]),#phone-send-meal {accent-color:var(--primary);width:20px;height:20px;vertical-align:middle;}
+.app :is(#phone-client,#phone-file,#phone-grams,#phone-gpt-prompt,#v7-remainder-day),#v7-dates input {display:block;min-height:44px;padding:8px 10px;border-radius:11px;color:var(--ink);background:var(--field-bg);border:1px solid var(--line);}
+.app :is(#phone-client,#phone-file,#phone-grams,#phone-gpt-prompt) {width:100%;margin-top:6px;}
+#meal-form fieldset {border:1px solid var(--line);border-radius:12px;min-width:0;margin:10px 0;padding:4px 12px;}
+#m9-projection small {display:block;font-weight:500;font-size:12px;margin-top:5px;line-height:1.6;}
+[data-page=targets] .v7-links {align-items:center;gap:6px;}
+[data-page=targets] .v7-links button,[data-page=targets] .v7-day button {color:var(--accent-ink);}
+#v7-week-title {flex:1;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;}
+#v7-dates input {text-align:center;font-weight:650;padding:6px 4px;}
+#v7-dates label {font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+#v7-dates .v7-day button {font-size:17px;background:var(--mint);border-color:transparent;}
+#v7-dates .v7-day:focus-within label {color:var(--accent-ink);font-weight:700;}
+#v7-budget-total {font-variant-numeric:tabular-nums;color:var(--m9-muted);font-size:14px;margin:8px 0 14px;line-height:1.55;}
+#v7-remainder-day {flex:1;}
+#v7-remainder-apply,#v7-redistribute,#v7-save-budget {flex:auto;}
+#v7-save-budget {background:var(--hero2);border-color:var(--hero2);color:#fff;}
