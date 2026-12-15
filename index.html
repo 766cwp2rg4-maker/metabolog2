@@ -2792,7 +2792,7 @@ function init(){
  if(document.querySelector('meta[name="metabolog-phone-stage"]')){
    const release=document.querySelector('meta[name="metabolog-phone-stage"]').content==='release';
    import('./phone.js').then(({setupPhone,applyPhoneArchive,queuePhoneMeal,queuePhoneEdit})=>{preparePhoneEdit=queuePhoneEdit;preparePhoneMeal=queuePhoneMeal;clearPhoneSession=setupPhone({
-     session:()=>secretKey,current:()=>state,weeklyGoal:day=>getDayGoal(day).value,
+     session:()=>secretKey,current:()=>state,readSaved:async key=>{await writeQueue;if(secretKey!==key||importBusy)throw Error('保存またはロック状態が変わりました。もう一度お試しください。');return JSON.parse(persistedSnapshot);},weeklyGoal:day=>getDayGoal(day).value,
      nextWeekPlan:()=>Array.from({length:7},(_,i)=>{
        const day=Core.shift(calendarWeek(1),i);
        return {day,goal:getDayGoal(day).value,habit:state.habitPlans?.[day]??''};

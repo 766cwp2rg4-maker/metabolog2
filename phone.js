@@ -6,7 +6,7 @@ import {mergeLabMeal} from './lab-meal-store.js';
 import {deliverPhoneMeal,originalMeal,resolvePhoneEdit,queuePhoneDelete} from './phone-outbox.js';
 import {reviewFoods} from './food-review.js';
 import {applyTracker} from './tracker-sync.js';
-import {referenceRows,shareReference} from './app-snapshot.js';
+import {referenceRows,shareReference,referenceDestination,publishManualReference,referencePrompt} from './app-snapshot.js';
 export {queuePhoneMeal,queuePhoneEdit} from './phone-outbox.js';
 
 export async function readPhoneArchive(client,id){
@@ -61,7 +61,7 @@ export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneE
   return next;
 }
 
-export function setupPhone({session,apply,current,commit,preview,nextWeekPlan,weeklyGoal}){
+export function setupPhone({session,apply,current,readSaved,commit,preview,nextWeekPlan,weeklyGoal}){
   const release=document.querySelector('meta[name="metabolog-phone-stage"]')?.content==='release';
   const panel=document.createElement('details');
   panel.className='card';
@@ -141,7 +141,82 @@ export function setupPhone({session,apply,current,commit,preview,nextWeekPlan,we
       catch{planText.focus();planText.select();copy.textContent='選択した相談文をコピーしてください';}
     };
   }
-  let busy=false,credentials=null,queuedDuringSync=false;
+  const gptShare=document.createElement('section');
+  gptShare.innerHTML='<h3>代謝ログ → GPT</h3><p>全期間の保存済みデータ（食事・体重・体脂肪・歩数・筋トレと店舗名・日別/週別カロリー予算・PFC目標）を、上の登録済みシートの参照タブへ送ります。シートを共有した相手も読めます。ChatGPTの会話には自動送信されません。</p><button class="btn" type="button" id="phone-share-gpt">GPTに反映</button><p role="status" id="phone-share-status"></p><div id="phone-share-result" hidden><label>ChatGPTに貼り付ける文章<textarea id="phone-gpt-prompt" rows="5" readonly></textarea></label><button class="btn" type="button" id="phone-copy-gpt">文章をコピー</button> <a id="phone-open-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く</a><p>Google Driveに接続しているChatGPTの会話に文章を貼り付けて送信してください。</p></div>';
+  const gptButton=gptShare.querySelector('#phone-share-gpt'),gptStatus=gptShare.querySelector('#phone-share-status'),
+    gptResult=gptShare.querySelector('#phone-share-result'),gptPrompt=gptShare.querySelector('#phone-gpt-prompt');
+  function clearGptResult(){gptResult.hidden=true;gptPrompt.value='';}
+  if(release){
+    panel.append(gptShare);
+    for(const control of [file,clientId])control.addEventListener('input',()=>{clearGptResult();gptStatus.textContent='';});
+    gptShare.querySelector('#phone-copy-gpt').onclick=async()=>{
+      const key=session(),value=gptPrompt.value;
+      if(!key||gptResult.hidden||!value)return;
+      try{await navigator.clipboard.writeText(value);if(key===session()&&value===gptPrompt.value)gptStatus.textContent='コピーしました。ChatGPTに貼り付けて送信してください。';}
+      catch{if(key===session()&&value===gptPrompt.value){gptPrompt.focus();gptPrompt.select();gptStatus.textContent='選択した文章をコピーしてください。';}}
+    };
+    gptButton.onclick=sendToGpt;
+  }
+  let busy=false,credentials=null,queuedDuringSync=false,authGeneration=0;
+  function setBusy(value){busy=value;button.disabled=value;gptButton.disabled=value;}
+  function finishBusy(){
+    setBusy(false);
+    if(queuedDuringSync){queuedDuringSync=false;queueMicrotask(()=>receive(false));}
+  }
+  async function authorize(key,cid,manual,report,buttonLabel){
+    const generation=authGeneration;
+    if(credentials?.key!==key||credentials.cid!==cid||credentials.expires<=Date.now())credentials=null;
+    if(credentials)return credentials;
+    if(!manual){report('再接続しました。認証して最新の記録を受信してください。');return null;}
+    if(!window.google?.accounts?.oauth2){
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';
+        script.onload=resolve;script.onerror=()=>{script.remove();reject(Error('Google認証を読み込めません'));};document.head.append(script);
+      });
+      if(session()===key&&generation===authGeneration)report('準備できました。もう一度「'+buttonLabel+'」を押してください。');
+      return null;
+    }
+    const token=await new Promise((resolve,reject)=>window.google.accounts.oauth2.initTokenClient({
+      client_id:cid,scope:'https://www.googleapis.com/auth/drive.file',include_granted_scopes:false,
+      callback:r=>r.access_token?resolve(r):reject(Error('認証が完了しませんでした')),
+      error_callback:()=>reject(Error('認証画面を閉じました'))
+    }).requestAccessToken());
+    if(session()!==key||generation!==authGeneration)return null;
+    return credentials={key,cid,client:makeSheetsClient(token.access_token),expires:Date.now()+Number(token.expires_in)*1000-30000};
+  }
+  async function sendToGpt(){
+    const key=session(),generation=authGeneration;
+    if(!key||busy)return;
+    clearGptResult();
+    if(!navigator.onLine){gptStatus.textContent='オフラインです。接続してからもう一度お試しください。';return;}
+    const cid=clientId.value.trim(),url=file.value.trim();
+    let destination;
+    try{
+      destination=referenceDestination(url,current().foodSyncInbox);
+      if(!/^[-\w]+\.apps\.googleusercontent\.com$/.test(cid))throw Error('ウェブ用OAuthクライアントIDを入力してください。');
+    }catch(error){gptStatus.textContent=error.message;return;}
+    setBusy(true);gptStatus.textContent='送信先を確認中…';
+    try{
+      const auth=await authorize(key,cid,true,info=>{gptStatus.textContent=info;},'GPTに反映');
+      if(!auth)return;
+      const ready=()=>session()===key&&generation===authGeneration&&credentials===auth&&auth.expires>Date.now()&&clientId.value.trim()===cid&&
+        file.value.trim()===url&&current().foodSyncInbox===destination.id;
+      const result=await navigator.locks.request('reference-'+destination.id,async()=>{
+        if(!ready())throw Error('送信先または認証が変わりました。もう一度お試しください。');
+        const state=await readSaved(key);
+        return publishManualReference(auth.client,destination,referenceRows(state),{
+          ready,approve:message=>window.confirm(message)
+        });
+      });
+      if(!ready())return;
+      if(!result){gptStatus.textContent='キャンセルしました。送信していません。';return;}
+      gptStatus.textContent='シートに保存し、参照データ '+result.count+' 行を確認しました。ChatGPTの会話にはまだ送信されていません。';
+      gptPrompt.value=referencePrompt(destination,result);gptResult.hidden=false;
+    }catch(error){
+      if(error.status===401)credentials=null;
+      if(session()===key&&generation===authGeneration&&file.value.trim()===url)gptStatus.textContent=error.message;
+    }finally{finishBusy();}
+  }
   const comparison=document.createElement('section');
   const holds=document.createElement('section');
   panel.append(comparison,holds);
@@ -249,26 +324,10 @@ export function setupPhone({session,apply,current,commit,preview,nextWeekPlan,we
     if((!id&&(!release||file.value.trim()||!manual))||!/^[-\w]+\.apps\.googleusercontent\.com$/.test(cid)){
       if(manual)status.textContent='クライアントIDと確定用シートのURLを入力してください。';return;
     }
-    busy=true;button.disabled=true;
+    setBusy(true);
     try{
-      if(credentials?.key!==key||credentials.cid!==cid||credentials.expires<=Date.now())credentials=null;
-      if(!credentials){
-        if(!manual){status.textContent='再接続しました。認証して最新の記録を受信してください。';return;}
-        if(!window.google?.accounts?.oauth2){
-          await new Promise((resolve,reject)=>{
-            const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';
-            script.onload=resolve;script.onerror=()=>reject(Error('Google認証を読み込めません'));document.head.append(script);
-          });
-          status.textContent='準備できました。もう一度「Googleで認証して受信」を押してください。';return;
-        }
-        const token=await new Promise((resolve,reject)=>window.google.accounts.oauth2.initTokenClient({
-          client_id:cid,scope:'https://www.googleapis.com/auth/drive.file',include_granted_scopes:false,
-          callback:r=>r.access_token?resolve(r):reject(Error('認証が完了しませんでした')),
-          error_callback:()=>reject(Error('認証画面を閉じました'))
-        }).requestAccessToken());
-        if(session()!==key)return;
-        credentials={key,cid,client:makeSheetsClient(token.access_token),expires:Date.now()+Number(token.expires_in)*1000-30000};
-      }
+      const auth=await authorize(key,cid,manual,info=>{status.textContent=info;},'Googleで認証して受信');
+      if(!auth)return;
       if(!id){
         if(current().foodSyncInbox)throw Error('設定済みの受付用シートのURLを入力してください');
         if(!confirm('Google Driveに食事同期用のシートを新規作成しますか？'))return;
@@ -324,10 +383,7 @@ export function setupPhone({session,apply,current,commit,preview,nextWeekPlan,we
     }catch(error){if(error.status===401)credentials=null;if(key===session()){
       status.textContent=error.message;if(error.item&&error.remote)showConflict(error.item,error.remote,key);
     }}
-    finally{
-      busy=false;button.disabled=false;
-      if(queuedDuringSync){queuedDuringSync=false;queueMicrotask(()=>receive(false));}
-    }
+    finally{finishBusy();}
   }
   button.onclick=()=>receive(true);
   if(release){
@@ -339,5 +395,5 @@ export function setupPhone({session,apply,current,commit,preview,nextWeekPlan,we
     if(busy)queuedDuringSync=true;
     else receive(false);
   });
-  return ()=>{credentials=null;status.textContent='';notes.textContent='';planHelp.open=false;planText.value='';holds.replaceChildren();comparison.replaceChildren();};
+  return ()=>{authGeneration++;credentials=null;status.textContent='';notes.textContent='';gptStatus.textContent='';clearGptResult();planHelp.open=false;planText.value='';holds.replaceChildren();comparison.replaceChildren();};
 }
