@@ -110,33 +110,66 @@ function write(state,area,key,value){
   if(value===null)delete target[key];else target[key]=structuredClone(value);
 }
 
-export function applyTracker(state,records,today){
+// The comparison includes the whole write set, not just the field that conflicted.
+function weeklyPlanReview(state,record,old,incoming,effectiveGoal){
+  const fields=new Map();
+  for(const [area,day,,original] of old?.values??[])fields.set(area+'/'+day,[area,day,original]);
+  for(const [area,day,value] of incoming)fields.set(area+'/'+day,[area,day,value]);
+  const changes=[...fields.values()].map(([area,day,proposed])=>{
+    const local=read(state,area,day);
+    return {area,day,local,proposed,effective:area==='dailyGoals'&&local===null?(effectiveGoal?.(day)??null):local};
+  });
+  return {id:record.id,rev:record.rev,priorRev:old?.rev??null,deleted:record.deleted,
+    payload:structuredClone(record.payload),changes};
+}
+export function applyTracker(state,records,today,{weeklyHolds,weeklyChoice,effectiveGoal}={}){
   const prior=state.trackerReceipts??{};
   const keys=new Set(records.map(r=>r.table+'/'+r.id));
   if(Object.keys(prior).some(key=>!keys.has(key)))throw Error('以前に反映した記録の履歴が欠けています');
-  let next=state;
+  let next=state,appliedChoice=false;
+  const staleChoice=()=>Error('週間予算の端末版またはシート版が変わりました。再受信して確認してください');
   for(const record of records){
-    const key=record.table+'/'+record.id,old=prior[key];
+    const key=record.table+'/'+record.id,old=prior[key],weekly=record.table==='daily_plans';
+    const adopting=weekly&&weeklyChoice?.id===record.id;
     if(old&&record.rev<old.rev)throw Error('古い記録を受信しました');
     if(old?.rev===record.rev){
       if(!equal(old.payload,record.payload))throw Error('同じ版の記録内容が異なります');
+      if(adopting)throw staleChoice();
+      continue;
+    }
+    const incoming=record.deleted?[]:fields(record,today);
+    for(const [area,id] of incoming){
+      if(record.table==='workout_logs'&&!old&&read(next,area,id)!==null)throw Error('端末の筋トレと記録IDが重複しています。別の記録IDを指定してください');
+      if(Object.entries(next.trackerReceipts??{}).some(([k,r])=>k!==key&&r.values.some(([a,b])=>a===area&&b===id)))
+        throw Error('同じ日付の設定が重複しています');
+    }
+    const conflict=(old?.values??[]).some(([area,id,expected,original])=>{
+      const local=read(next,area,id);
+      if(equal(local,expected))return false;
+      // A matching device edit is already the requested result, not a divergent edit.
+      const incomingField=weekly&&incoming.find(([a,b])=>a===area&&b===id);
+      const localGoal=incomingField&&area==='dailyGoals'&&local===null?(effectiveGoal?.(id)??local):local;
+      return !weekly||!equal(localGoal,incomingField?incomingField[2]:original);
+    });
+    if(adopting){
+      const review=weeklyPlanReview(next,record,old,incoming,effectiveGoal);
+      if(!equal(review,weeklyChoice.review))throw staleChoice();
+      appliedChoice=true;
+    }else if(conflict){
+      if(!weekly||!Array.isArray(weeklyHolds))throw Error('端末で変更した'+cloudTypes[record.table]+'記録があります。反映を保留しました');
+      weeklyHolds.push(weeklyPlanReview(next,record,old,incoming,effectiveGoal));
       continue;
     }
     if(next===state)next=structuredClone(state);
-    for(const [area,id,expected,original] of old?.values??[]){
-      if(!equal(read(next,area,id),expected))throw Error('端末で変更した'+cloudTypes[record.table]+'記録があります。反映を保留しました');
-      write(next,area,id,original);
-    }
+    for(const [area,id,,original] of old?.values??[])write(next,area,id,original);
     const values=[];
-    for(const [area,id,value] of record.deleted?[]:fields(record,today)){
+    for(const [area,id,value] of incoming){
       const original=read(next,area,id);
-      if(record.table==='workout_logs'&&!old&&original!==null)throw Error('端末の筋トレと記録IDが重複しています。別の記録IDを指定してください');
-      if(Object.entries(next.trackerReceipts??{}).some(([k,r])=>k!==key&&r.values.some(([a,b])=>a===area&&b===id)))
-        throw Error('同じ日付の設定が重複しています');
       values.push([area,id,value,structuredClone(original)]);
       write(next,area,id,value);
     }
     (next.trackerReceipts??={})[key]={rev:record.rev,payload:record.payload,values};
   }
+  if(weeklyChoice&&!appliedChoice)throw staleChoice();
   return next;
 }

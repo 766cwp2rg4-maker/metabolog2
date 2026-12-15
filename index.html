@@ -2790,7 +2790,7 @@ function init(){
  if(document.querySelector('meta[name="metabolog-phone-stage"]')){
    const release=document.querySelector('meta[name="metabolog-phone-stage"]').content==='release';
    import('./phone.js').then(({setupPhone,applyPhoneArchive,queuePhoneMeal,queuePhoneEdit})=>{preparePhoneEdit=queuePhoneEdit;preparePhoneMeal=queuePhoneMeal;clearPhoneSession=setupPhone({
-     session:()=>secretKey,current:()=>state,
+     session:()=>secretKey,current:()=>state,weeklyGoal:day=>getDayGoal(day).value,
      nextWeekPlan:()=>Array.from({length:7},(_,i)=>{
        const day=Core.shift(calendarWeek(1),i);
        return {day,goal:getDayGoal(day).value,habit:state.habitPlans?.[day]??''};
@@ -2798,7 +2798,7 @@ function init(){
      preview:async(snapshot,key)=>{
        await writeQueue;
        if(secretKey!==key||importBusy)throw Error('保存またはロック状態が変わりました。再度受信してください');
-       const candidate=applyPhoneArchive(state,snapshot,iso());
+       const candidate=applyPhoneArchive(state,snapshot,iso(),undefined,[],day=>getDayGoal(day).value);
        if(Safety.validate(candidate,iso()).length)throw Error('食事の保存前照合に失敗しました');
      },
      commit:async(change,key)=>{
@@ -2809,13 +2809,13 @@ function init(){
          if(secretKey===key)state=candidate;
        }finally{importBusy=false;document.getElementById('app-root').inert=false;}
      },
-     apply:async(snapshot,key,choice)=>{
+     apply:async(snapshot,key,choice,weeklyHolds,weeklyGoal)=>{
        if(importBusy)throw Error('保存中です。終了後に再度受信してください');
        importBusy=true;$('app-root').inert=true;
        try{
          await writeQueue;
          if(secretKey!==key)return;
-         let candidate=applyPhoneArchive(state,snapshot,iso(),choice);
+         let candidate=applyPhoneArchive(state,snapshot,iso(),choice,weeklyHolds,weeklyGoal);
          if(release&&!candidate.foodSyncInbox)candidate={...candidate,foodSyncInbox:snapshot.source};
          if(candidate!==state){
            if(Safety.validate(candidate,iso()).length)throw Error('保存前の照合で問題が見つかりました');
