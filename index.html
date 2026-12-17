@@ -440,7 +440,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <p class="subtle-note">筋肉量の定義は体組成計によって異なります。体脂肪率から計算する除脂肪量とは別項目です。</p>
 <button class="btn secondary full" type="submit">体重・体脂肪率・歩数を保存</button></form></div></details>
     </section>
-    <section class="tab" data-page="targets"><div class="page-heading"><h1>週間予算</h1></div><details class="daily-fold"><summary>週間の予算と平均</summary><div class="weekly-content"><div id="v7-week-summary"></div></div></details><section class="card"><h2>日別予算</h2><div class="v7-links"><button id="v7-prev">前週</button><strong id="v7-week-title"></strong><button id="v7-next">次週</button></div><p id="v7-budget-total"></p><div id="v7-dates"></div><p id="v7-budget-draft" class="m9-projection" role="status" hidden></p><div class="v7-links"><label for="v7-remainder-day">残りを入れる日</label><select id="v7-remainder-day"></select><button type="button" id="v7-remainder-apply">週合計を保って配分</button></div><div class="v7-links"><button id="v7-redistribute">残りの日に再配分</button><button id="v7-save-budget">日別予算を保存</button></div><div id="v7-goals-chart"></div></section><div class="v7-links"><button data-route="log">食事記録</button><button data-route="foods">食品・レシピ</button><button data-route="targets">週間予算</button></div><div class="card v6-intro"><h2>減量・維持・増量モード</h2><div class="v6-chips"><button data-v6-mode="-300">減量（−300kcal/日）</button><button data-v6-mode="0">維持（±0kcal）</button><button data-v6-mode="300">増量（＋300kcal/日）</button></div><p class="subtext">週平均の差分を変更。個別設定済みの週は維持されます。</p></div><div class="card v6-intro"><h2>週の残りを賢く配分</h2><div id="v6-week-status" class="v6-box"></div><div id="v6-week-forecast" class="v6-box"></div><div class="v6-chips"><button type="button" id="v6-distribute">未確定の日へ均等配分</button><button type="button" id="v6-weekend">平日・休日で傾斜配分</button><button type="button" id="v6-week-relax">この週だけ＋1,400kcal</button></div><p class="subtext">予定済みの外食日は固定して配分。配分結果は下の7日間の目標を保存するまで確定しません。</p><div class="fields"><div class="field"><label>外食予定日</label><input id="v6-plan-date" type="date"/></div><div class="field"><label>予算（kcal）</label><input id="v6-plan-kcal" type="number" min="0" max="10000" placeholder="例：2500"/></div></div><div class="v6-fieldrow"><input id="v6-plan-note" type="text" maxlength="80" placeholder="例：夜ラーメン"/><button class="btn tiny" id="v6-plan-save" type="button">予定を保存</button></div><div id="v6-planned-list"></div><p class="subtext" id="v6-rollover"></p><button class="btn ghost tiny" type="button" id="v6-rollover-apply">先週の差分を今週目標へ反映（±最大1,500kcal）</button></div>
+    <section class="tab" data-page="targets"><div class="page-heading"><h1>週間予算</h1></div><details class="daily-fold"><summary>週間の予算と平均</summary><div class="weekly-content"><div id="v7-week-summary"></div></div></details><section class="card"><h2>日別予算</h2><p class="subtext">適用値は実績・GPT予定・端末予定の順。入力欄はGPT予定がない日のための端末予定です。</p><div class="v7-links"><button id="v7-prev">前週</button><strong id="v7-week-title"></strong><button id="v7-next">次週</button></div><p id="v7-budget-total"></p><div id="v7-dates"></div><p id="v7-budget-draft" class="m9-projection" role="status" hidden></p><div class="v7-links"><label for="v7-remainder-day">残りを入れる日</label><select id="v7-remainder-day"></select><button type="button" id="v7-remainder-apply">週合計を保って配分</button></div><div class="v7-links"><button id="v7-redistribute">残りの日に再配分</button><button id="v7-save-budget">端末予定を保存</button></div><div id="v7-goals-chart"></div></section><div class="v7-links"><button data-route="log">食事記録</button><button data-route="foods">食品・レシピ</button><button data-route="targets">週間予算</button></div><div class="card v6-intro"><h2>減量・維持・増量モード</h2><div class="v6-chips"><button data-v6-mode="-300">減量（−300kcal/日）</button><button data-v6-mode="0">維持（±0kcal）</button><button data-v6-mode="300">増量（＋300kcal/日）</button></div><p class="subtext">週平均の差分を変更。個別設定済みの週は維持されます。</p></div><div class="card v6-intro"><h2>週の残りを賢く配分</h2><div id="v6-week-status" class="v6-box"></div><div id="v6-week-forecast" class="v6-box"></div><div class="v6-chips"><button type="button" id="v6-distribute">未確定の日へ均等配分</button><button type="button" id="v6-weekend">平日・休日で傾斜配分</button><button type="button" id="v6-week-relax">この週だけ＋1,400kcal</button></div><p class="subtext">予定済みの外食日は固定して配分。配分結果は下の7日間の目標を保存するまで確定しません。</p><div class="fields"><div class="field"><label>外食予定日</label><input id="v6-plan-date" type="date"/></div><div class="field"><label>予算（kcal）</label><input id="v6-plan-kcal" type="number" min="0" max="10000" placeholder="例：2500"/></div></div><div class="v6-fieldrow"><input id="v6-plan-note" type="text" maxlength="80" placeholder="例：夜ラーメン"/><button class="btn tiny" id="v6-plan-save" type="button">予定を保存</button></div><div id="v6-planned-list"></div><p class="subtext" id="v6-rollover"></p><button class="btn ghost tiny" type="button" id="v6-rollover-apply">先週の差分を今週目標へ反映（±最大1,500kcal）</button></div>
 <div class="section card"><h2>カロリー達成カレンダー</h2><label>表示月 <input id="v6-calendar-month" type="month"/></label><div id="v6-calendar" class="v6-calendar"></div><p class="subtext">緑＝目標以内、赤＝目標超過、グレー＝未記録。日付をタップすると食事記録を開く。</p></div>
       <div class="card"><h2>基本設定：週平均目標</h2><p class="subtext">推定消費カロリーに対して、1日あたり何 kcal の差をつけたい？ マイナスは減量方向、プラスは増量方向。</p>
         <form id="offset-form"><div class="field"><label>推定消費カロリーとの差（1日あたり）</label><div class="offset-toggle" role="group" aria-label="カロリー差のプラス・マイナス"><button type="button" id="offset-minus" aria-pressed="true">− 減量</button><button type="button" id="offset-plus" aria-pressed="false">＋ 増量</button></div><label for="goal-offset">差の大きさ</label><div class="input-shell"><input type="number" id="goal-offset" min="0" max="4000" step="1" inputmode="numeric" placeholder="150" required><span>kcal/日</span></div></div><div class="budget-preview" id="offset-preview" role="status" aria-live="polite"></div><button class="btn secondary full" type="submit">週平均目標を保存</button></form>
@@ -470,7 +470,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="section card"><div class="section-title"><h2>登録済みの食品</h2><span id="food-count" class="small muted">0件</span></div><div class="field"><label for="food-search">食品メモを検索</label><div class="input-shell"><input id="food-search" type="search" placeholder="名前で検索（例：ネギトロ・納豆）" autocomplete="off"></div></div><div class="food-direct-controls"><h3>食事に直接追加する</h3><p class="subtext">ここで日付・区分を選び、各食品の「この食品を食事に追加」を押すだけで記録に保存されます。</p><div class="fields"><div class="field"><label for="food-direct-date">記録する日付</label><div class="input-shell"><input id="food-direct-date" type="date" aria-label="食品メモから記録する日付"></div></div><div class="field"><label for="food-direct-category">食事区分</label><div class="input-shell"><select id="food-direct-category" aria-hidden="true" tabindex="-1"><option value="その他" selected>その他</option></select></div></div></div></div><div id="food-list"></div></div>
     </section>
 
-    <section class="tab" data-page="training"><div class="page-heading"><h1>筋トレ</h1></div><div class="card v6-intro"><h2>筋トレを素早く記録</h2><div class="v6-chips"><button type="button" id="v6-lastworkout">前回のトレーニングを呼び出す</button><button type="button" id="v6-last-exercise">前回の同じ種目を呼び出す</button></div><label for="v7-set-kind">セット区分</label><select id="v7-set-kind"><option value="main">メイン</option><option value="warmup">ウォームアップ</option></select><div class="fields"><div class="field"><label>RPE（任意）</label><select id="v6-rpe"><option value="">未記録</option><option value="6">6・余裕</option><option value="7">7・ややきつい</option><option value="8">8・きつい</option><option value="9">9・非常にきつい</option><option value="10">10・限界</option></select></div><div class="field"><label>セット別の記録（任意）</label><input id="v6-setdetails" placeholder="40x10,45x10,45x8"/></div></div><p class="subtext">セット別の記録は1種目ずつ追加した際に保持されます。入力例：40x10,45x10,45x8。</p><div class="v6-fieldrow"><label>休憩タイマー</label><select id="v6-rest-seconds"><option value="60">60秒</option><option value="90" selected>90秒</option><option value="120">120秒</option><option value="180">180秒</option></select><button class="btn tiny secondary" type="button" id="v6-rest-start">開始</button><span id="v6-rest-display">—</span></div><div id="v6-personal-bests" class="v6-box"></div></div>
+    <section class="tab" data-page="training"><div class="page-heading"><h1>筋トレ</h1></div><div class="pref-shortcuts" aria-label="筋トレのショートカット"><a class="sm-jump" href="#soreness-map">筋肉痛マップを見る ↓</a></div><div class="card v6-intro"><h2>筋トレを素早く記録</h2><div class="v6-chips"><button type="button" id="v6-lastworkout">前回のトレーニングを呼び出す</button><button type="button" id="v6-last-exercise">前回の同じ種目を呼び出す</button></div><label for="v7-set-kind">セット区分</label><select id="v7-set-kind"><option value="main">メイン</option><option value="warmup">ウォームアップ</option></select><div class="fields"><div class="field"><label>RPE（任意）</label><select id="v6-rpe"><option value="">未記録</option><option value="6">6・余裕</option><option value="7">7・ややきつい</option><option value="8">8・きつい</option><option value="9">9・非常にきつい</option><option value="10">10・限界</option></select></div><div class="field"><label>セット別の記録（任意）</label><input id="v6-setdetails" placeholder="40x10,45x10,45x8"/></div></div><p class="subtext">セット別の記録は1種目ずつ追加した際に保持されます。入力例：40x10,45x10,45x8。</p><div class="v6-fieldrow"><label>休憩タイマー</label><select id="v6-rest-seconds"><option value="60">60秒</option><option value="90" selected>90秒</option><option value="120">120秒</option><option value="180">180秒</option></select><button class="btn tiny secondary" type="button" id="v6-rest-start">開始</button><span id="v6-rest-display">—</span></div><div id="v6-personal-bests" class="v6-box"></div></div>
 
 
       <div class="card"><div class="section-title"><h2 id="workout-heading">トレーニングを記録</h2><button type="button" class="text-link hidden" id="workout-cancel">編集をやめる</button></div>
@@ -484,6 +484,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="draft-heading">今回のメニュー（保存前） <span id="draft-exercise-count">0種目</span></div><div id="workout-draft" class="workout-draft"></div>
         <button type="button" class="btn full" id="workout-save">この日の筋トレを保存</button>
       </div>
+<section class="card soreness-map" id="soreness-map" aria-labelledby="soreness-title">
+  <header><p class="sm-kicker">BODY MAP</p><h2 id="soreness-title">筋肉痛マップ</h2>
+  <p>気になる場所を選んで、どの筋肉のあたりか見てみよう。</p></header>
+  <div class="sm-switch" role="group" aria-label="体の向き">
+    <button type="button" data-sm-view="front" aria-pressed="true">前面</button>
+    <button type="button" data-sm-view="back" aria-pressed="false">背面</button>
+  </div>
+  <div class="sm-content"><svg viewBox="20 0 160 300" aria-hidden="true" focusable="false"></svg>
+  <div class="sm-zones" role="group" aria-label="部位"></div></div>
+  <p class="sm-result" aria-live="polite" aria-atomic="true"><strong></strong><span></span><small class="sm-level"></small></p>
+  <details class="sm-level-help"><summary>レベルの決まり方</summary><p>同じ種目・店舗・回数で、最初に記録した日の最高重量と自己ベストを比較。伸びが最も大きい種目で、＋2.5 kgごとに部位レベルが1上がります。ウォームアップ、補助付き種目、対象外の種目は集計しません。店舗を未入力にした記録は、未入力同士で比較します。</p></details>
+  <p class="sm-note">図は位置の目安です。点灯は選んだ部位を示すもので、痛みの原因やトレーニング効果を判定しません。痛みがなくても、トレーニングが効いていないわけではありません。</p>
+</section>
 <div class="card"><h2>トレーニング量</h2><p id="v7-volume"></p></div><div class="section card"><h2>筋トレの成長と店舗別設備</h2><div class="field"><label>種目を選択</label><select id="v6-exercise-chart-select"></select></div><div id="v6-strength-chart" class="v6-svgchart"></div><div id="v6-training-detail" class="v6-box"></div><div class="v6-fieldrow"><input id="v6-gym-name" type="text" placeholder="店舗名"/><input id="v6-gym-machine" type="text" placeholder="使用できる種目名"/><button id="v6-gym-add" type="button" class="btn tiny secondary">設備登録</button></div><div id="v6-gym-list"></div></div>
       <div class="section card"><div class="section-title"><h2>筋トレ履歴</h2><span class="small muted" id="workout-count">0回</span></div><div class="history-control-row"><input type="month" id="workout-history-month" aria-label="筋トレ履歴の月を指定"><button type="button" id="workout-history-all" class="btn ghost tiny">全期間</button></div><div id="workout-history"></div></div>
       <div class="section card"><div class="section-title"><h2>翌週の週間メニュー</h2><span class="eyebrow">提案</span></div><p class="subtext">選択した週に実際に記録した種目だけを使い、翌週の指定曜日に割り振ります。ジムにない機種を勝手に追加しません。記録がない週は提案しません。</p>
@@ -1053,7 +1066,27 @@ function weekStart(date){const d=new Date(date+'T12:00:00');d.setDate(d.getDate(
 function currentEstimate(){if(estimateCache===null){const c=calc();estimateCache=c.estimated;}return estimateCache;}
 function defaultDailyGoal(){return Math.max(0,Math.round(currentEstimate()+state.settings.dailyOffset));}
 function getWeekBudget(monday){return Array.from({length:7},(_,i)=>getDayGoal(Core.shift(monday,i)).value).reduce((a,b)=>a+b,0);}
-function getDayGoal(date){if(Number.isFinite(state.settings.dailyGoals?.[date]))return {value:state.settings.dailyGoals[date],custom:true};const monday=weekStart(date),index=(new Date(date+'T12:00:00').getDay()+6)%7,plan=state.settings.weekPlans[monday];return {value:plan?plan.goals[index]:defaultDailyGoal(),custom:!!plan};}
+function getLocalDayGoal(date){if(Number.isFinite(state.settings.dailyGoals?.[date]))return {value:state.settings.dailyGoals[date],custom:true};const monday=weekStart(date),index=(new Date(date+'T12:00:00').getDay()+6)%7,plan=state.settings.weekPlans[monday];return {value:plan?plan.goals[index]:defaultDailyGoal(),custom:!!plan};}
+function receivedCaloriePlan(date){
+ const receipts=state.trackerReceipts??{};
+ for(let offset=0;offset<7;offset++){
+   const receipt=receipts['daily_plans/week-'+Core.shift(date,-offset)];
+   if(!Array.isArray(receipt?.values))continue;
+   for(const row of receipt.values){
+     if(Array.isArray(row)&&row[0]==='gptDailyGoals'&&row[1]===date&&Number.isInteger(row[2])&&row[2]>=0&&row[2]<=10000)return row[2];
+   }
+ }
+ return null;
+}
+function dayBudgetStatus(date,today=iso()){
+ const row=getEntry(date),device=getLocalDayGoal(date),gpt=receivedCaloriePlan(date);
+ const completed=date<=today&&row.complete===true;
+ return {source:completed?'実績':gpt!==null?'GPT予定':'端末予定',
+   applied:completed?row.calories:gpt??device.value, planned:gpt??device.value,
+   goal:completed||gpt===null?device:{value:gpt,custom:true}};
+}
+function getDayGoal(date){return dayBudgetStatus(date).goal;}
+function getLocalWeekBudget(start){return Array.from({length:7},(_,i)=>getLocalDayGoal(Core.shift(start,i)).value).reduce((a,b)=>a+b,0);}
 function applyTheme(){
  const theme=state.settings.theme||'green';
  const mode=state.settings.appearance??(theme==='dark'?'dark':'light'),accent=theme==='dark'?'green':theme;
@@ -1451,8 +1484,8 @@ async function saveWeight(){
 }
 async function setComplete(){const date=$('entry-date').value,r=getEntry(date);if(!r.meals.length){$('day-complete').checked=false;return toast('食事を追加してから完了にしてね');}r.complete=$('day-complete').checked;state.entries[date]=r;await save();updateAll();fillEntry();toast(r.complete?'この日の食事を確定しました':'未完了に戻しました');}
 function weekPlanDraft(){
- const monday=selectedWeek,total=getWeekBudget(monday),plan=state.settings.weekPlans[monday],daily=defaultDailyGoal();
- return {goals:Array.from({length:7},(_,i)=>getDayGoal(Core.shift(monday,i)).value),autoIndex:plan?plan.autoIndex:6,total};
+ const monday=selectedWeek,total=getLocalWeekBudget(monday),plan=state.settings.weekPlans[monday],daily=defaultDailyGoal();
+ return {goals:Array.from({length:7},(_,i)=>getLocalDayGoal(Core.shift(monday,i)).value),autoIndex:plan?plan.autoIndex:6,total};
 }
 function weeklyBarHTML(actual,goal,compact=false,complete=true){
  if(actual===null) return `<div class="week-compare-status muted">未記録（目標 ${fmt(goal)} kcal）</div><div class="progress-bar week-day-track"><div class="progress-fill" style="width:0%"></div></div>`;
@@ -1519,7 +1552,7 @@ function renderOffsetPreview(){
 function updateWeekRemainder(){
  const inputs=Array.from(document.querySelectorAll('#weekly-rows [data-weekday]'));
  if(inputs.length!==7)return false;
- const auto=Number($('auto-weekday').value),target=inputs[auto],total=getWeekBudget(selectedWeek);
+ const auto=Number($('auto-weekday').value),target=inputs[auto],total=getLocalWeekBudget(selectedWeek);
  let used=0,valid=true;for(const el of inputs){if(Number(el.dataset.weekday)===auto)continue;const n=int(el.value,0,10000);if(n===null){valid=false;break;}used+=n;}
  const remainder=total-used,okay=valid&&remainder>=0&&remainder<=10000;
  target.value=valid?String(remainder):'';
@@ -1541,10 +1574,10 @@ function changeAutoDay(){const values=Array.from(document.querySelectorAll('#wee
 }
 async function saveWeekPlan(){if(!updateWeekRemainder())return toast('目標の数字を確認してください');
  const goals=Array.from(document.querySelectorAll('#weekly-rows [data-weekday]')).map(el=>Number(el.value));
- const total=goals.reduce((a,b)=>a+b,0),oldTotal=getWeekBudget(selectedWeek);
+ const total=goals.reduce((a,b)=>a+b,0),oldTotal=getLocalWeekBudget(selectedWeek);
  if(total!==oldTotal)return toast('週合計が一致しません');
  clearDailyOverrides(selectedWeek);keepLocalPlan(selectedWeek);state.settings.weekPlans[selectedWeek]={goals,total,autoIndex:Number($('auto-weekday').value),basis:currentEstimate(),offset:state.settings.dailyOffset};
- await save();updateAll();fillEntry();toast('1週間の目標を端末に保存しました。同期でも端末版を優先します');
+ await save();updateAll();fillEntry();toast('1週間の目標を端末に保存しました。GPT予定がない日に使用します');
 }
 // Save this alongside the budget in the encrypted device state, not in the Sheets journal.
 function keepLocalPlan(day){(state.settings.localPlanWeeks??={})[weekStart(day)]=true;}
@@ -1770,7 +1803,9 @@ function renderTrainingPlan(){
   for(const ex of day.exercises){const line=document.createElement('div');line.className='plan-exercise';line.innerHTML=`<strong>${esc(ex.muscle)}</strong>　${esc(ex.name||'名称未入力の種目')}<div class="plan-note">${ex.weight>0?ex.weight+'kg（前週の目安）':'0kg（前週の記録）'} ・ ${ex.reps}回 × ${ex.sets}セット</div>`;card.append(line);}root.append(card);
  }
 }
-function renderTraining(){if(!trainingWeek)trainingWeek=weekStart(iso());renderWorkoutHistory();const stat=Training.getWeekStats(state.workouts,trainingWeek);const end=Training.shift(trainingWeek,6);
+function renderTraining(){
+ $('soreness-map')?.dispatchEvent(new CustomEvent('metabo:training-source',{detail:{workouts:state.workouts,details:state.v6?.trainingDetails}}));
+ if(!trainingWeek)trainingWeek=weekStart(iso());renderWorkoutHistory();const stat=Training.getWeekStats(state.workouts,trainingWeek);const end=Training.shift(trainingWeek,6);
  $('training-week-label').textContent=`${nice(trainingWeek)}〜${nice(end)} の実績`;
  const summary=Object.entries(stat.tally).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`${m}${n}セット`).join('、');
  $('training-week-stats').textContent=`筋トレ ${stat.sessions}回 / ${stat.sets}セット${summary?' ｜ 部位：'+summary:' ｜ この週の記録なし（提案の自動補完はしません）'}`;
@@ -2422,26 +2457,34 @@ function v7Planner(){
  const remainder=$('v7-remainder-day'),previous=remainder.value;
  remainder.replaceChildren(...dates.map(day=>new Option(nice(day),day)));remainder.value=dates.includes(previous)?previous:dates.at(-1);
  $('v7-week-title').textContent=nice(first)+' 〜 '+nice(dates[6]);
- $('v7-dates').innerHTML=dates.map(d=>'<div class="v7-day"><label for="budget-'+d+'">'+nice(d)+'</label><button type="button" data-step="-50" aria-label="50 kcal減らす">−</button><input type="number" min="0" max="10000" id="budget-'+d+'" data-budget="'+d+'" value="'+getDayGoal(d).value+'"><button type="button" data-step="50" aria-label="50 kcal増やす">＋</button></div>').join('');
+ $('v7-dates').innerHTML=dates.map(d=>'<div class="v7-day"><label for="budget-'+d+'">'+nice(d)+'</label><button type="button" data-step="-50" aria-label="50 kcal減らす">−</button><input type="number" min="0" max="10000" id="budget-'+d+'" data-budget="'+d+'" value="'+getLocalDayGoal(d).value+'"><button type="button" data-step="50" aria-label="50 kcal増やす">＋</button></div>').join('');
  $('v7-dates').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const input=b.parentElement.querySelector('input');input.value=Math.min(10000,Math.max(0,Number(input.value)+Number(b.dataset.step)));updateV7Draft();});
  for(const d of dates){
+   const applied=dayBudgetStatus(d);
+   const tag=document.createElement('small');tag.className='budget-source';tag.textContent=applied.source+' '+(applied.applied===null?'—':fmt(applied.applied)+' kcal');$('budget-'+d).labels[0].append(tag);
    const habit=state.habitPlans?.[d];
    if(habit){const note=document.createElement('small');note.style.display='block';note.textContent=habit;$('budget-'+d).labels[0].append(note);}
  }
- const rows=dates.map(date=>({date,value:getDayGoal(date).value}));
- $('v7-budget-total').textContent='週間目標 '+fmt(rows.reduce((n,r)=>n+r.value,0))+' kcal ／ 実績 '+fmt(dates.reduce((n,d)=>n+(getEntry(d).calories??0),0))+' kcal（記録分）';v6Plot('v7-goals-chart',[{name:'目標',values:rows},{name:'摂取（記録日）',values:dates.filter(d=>getEntry(d).calories!==null).map(date=>({date,value:getEntry(date).calories}))}],'kcal');
+ const applied=dates.map(date=>dayBudgetStatus(date));
+ const target=applied.reduce((n,r)=>n+r.planned,0);
+ const projection=applied.every(r=>Number.isFinite(r.applied))?applied.reduce((n,r)=>n+r.applied,0):null;
+ const remaining=projection===null?null:target-projection;
+ $('v7-budget-total').textContent='週間予算 '+fmt(target)+' kcal ／ 実績＋残りの予定 '+(projection===null?'—':fmt(projection)+' kcal')+
+   ' ／ 差分 '+(remaining===null?'—':(remaining>0?'＋':remaining<0?'−':'')+fmt(Math.abs(remaining))+' kcal（予算 − 実績・予定）');
+ const rows=dates.map((date,i)=>({date,value:applied[i].planned}));
+ v6Plot('v7-goals-chart',[{name:'予定',values:rows},{name:'摂取（記録日）',values:dates.filter(d=>getEntry(d).calories!==null).map(date=>({date,value:getEntry(date).calories}))}],'kcal');
  updateV7Draft();
 }
 function updateV7Draft(){
  const result=$('v7-budget-draft'),inputs=[...$('v7-dates').querySelectorAll('input')];
  if(inputs.length!==7){result.hidden=true;return;}
  const values=inputs.map(e=>e.value.trim()===''?NaN:Number(e.value));
- const changed=inputs.some((e,i)=>values[i]!==getDayGoal(e.dataset.budget).value);
+ const changed=inputs.some((e,i)=>values[i]!==getLocalDayGoal(e.dataset.budget).value);
  result.hidden=!changed;
  if(!changed)return;
  if(values.some(n=>!Number.isInteger(n)||n<0||n>10000)){result.textContent='未保存：7日分を0〜10,000 kcalの整数で入力';return;}
  const total=values.reduce((a,b)=>a+b,0);
- const diff=total-inputs.reduce((a,e)=>a+getDayGoal(e.dataset.budget).value,0);
+ const diff=total-inputs.reduce((a,e)=>a+getLocalDayGoal(e.dataset.budget).value,0);
  result.textContent='未保存の週合計 '+fmt(total)+' kcal（保存済みから '+(diff>0?'＋':diff<0?'−':'')+fmt(Math.abs(diff))+' kcal）';
 }
 function assignV7Remainder(){
@@ -2450,7 +2493,7 @@ function assignV7Remainder(){
  if(inputs.length!==7||!target)return;
  const other=inputs.filter(e=>e!==target).map(e=>e.value.trim()===''?NaN:Number(e.value));
  if(other.some(n=>!Number.isInteger(n)||n<0||n>10000))return toast('ほかの6日の予算を確認してください');
- const saved=inputs.reduce((n,e)=>n+getDayGoal(e.dataset.budget).value,0);
+ const saved=inputs.reduce((n,e)=>n+getLocalDayGoal(e.dataset.budget).value,0);
  const left=saved-other.reduce((a,b)=>a+b,0);
  if(left<0||left>10000)return toast('指定日の予算が0〜10,000 kcalに収まりません');
  target.value=String(left);updateV7Draft();toast(nice(target.dataset.budget)+' を '+fmt(left)+' kcalに配分。まだ保存していません');
@@ -2505,15 +2548,15 @@ function mobileWeek(dates,logs,today,budget,spent,done){
  $('m9-budget').textContent=mobileBalance(budget-spent);
  $('m9-week-caption').textContent=(count?'摂取 '+fmt(spent):'未記録')+' / 週目標 '+fmt(budget)+' kcal · 完了 '+done.length+'/7日';
  $('m9-days').replaceChildren(...dates.map((date,i)=>{
-   const row=logs[i],goal=getDayGoal(date).value,day=new Date(date+'T12:00:00'),status=date>today?'予定':mobileStatus(row);
+   const row=logs[i],effective=dayBudgetStatus(date,today),goal=effective.goal.value,day=new Date(date+'T12:00:00'),status=date>today?'予定':mobileStatus(row);
    const item=document.createElement('li'),name=document.createElement('span'),number=document.createElement('b'),bar=document.createElement('i'),tag=document.createElement('span');
    name.textContent=date===today?'今日':'日月火水木金土'[day.getDay()];
    if(date===today)item.setAttribute('aria-current','date');
    item.dataset.status=status;
-   number.textContent=date>today?String(Math.round(goal)):row.calories===null?'—':String(Math.round(row.calories));
+   number.textContent=effective.applied===null?'—':String(Math.round(effective.applied));
    bar.style.setProperty('--consumed',(goal>0?Math.min(100,(row.calories??0)*100/goal):0)+'%');
-   tag.textContent=status;
-   item.setAttribute('aria-label',nice(date)+' '+status+(row.calories===null?'':'、摂取 '+fmt(row.calories)+' kcal')+'、目標 '+fmt(goal)+' kcal');
+   tag.textContent=effective.source;
+   item.setAttribute('aria-label',nice(date)+' '+effective.source+(row.calories===null?'':'、摂取 '+fmt(row.calories)+' kcal')+'、目標 '+fmt(goal)+' kcal');
    item.append(name,number,bar,tag);return item;
  }));
 }
@@ -2621,7 +2664,7 @@ function wireV7(){
  $('v7-redistribute').onclick=redistributeV7;
  $('v7-dates').addEventListener('input',updateV7Draft);
  $('v7-remainder-apply').onclick=assignV7Remainder;
- $('v7-save-budget').onclick=async()=>{const goals={...state.settings.dailyGoals},dates=[];for(const e of $('v7-dates').querySelectorAll('input')){const value=int(e.value,0,10000);if(!Number.isInteger(value))return toast('0〜10,000の整数で入力してください');goals[e.dataset.budget]=value;dates.push(e.dataset.budget);}state.settings.dailyGoals=goals;dates.forEach(keepLocalPlan);await save();updateAll();v7Planner();toast('日別予算を端末に保存しました。同期でも端末版を優先します');};
+ $('v7-save-budget').onclick=async()=>{const goals={...state.settings.dailyGoals},dates=[];for(const e of $('v7-dates').querySelectorAll('input')){const value=int(e.value,0,10000);if(!Number.isInteger(value))return toast('0〜10,000の整数で入力してください');goals[e.dataset.budget]=value;dates.push(e.dataset.budget);}state.settings.dailyGoals=goals;dates.forEach(keepLocalPlan);await save();updateAll();v7Planner();toast('日別予算を端末に保存しました。GPT予定がない日に使用します');};
  $('v7-csv').onchange=async e=>{const f=e.target.files[0];try{if(!f)return;if(f.size>20*1024*1024)throw Error('20MB以下のCSVを選択してください');const raw=window.V7.importCSV(await f.text());await importJSON({text:async()=>JSON.stringify(raw)});if(pendingJSONImport){$('json-import-mode').value='merge';$('json-import-mode').disabled=true;previewJSONImport();}}catch(error){cancelJSONImport();$('json-import-result').textContent=dataErrorText(error);}finally{e.target.value='';}};
  window.visualViewport?.addEventListener('resize',()=>document.body.classList.toggle('keyboard-open',innerHeight-window.visualViewport.height>140));
 }
@@ -2976,7 +3019,7 @@ function init(){
  if(document.querySelector('meta[name="metabolog-phone-stage"]')){
    const release=document.querySelector('meta[name="metabolog-phone-stage"]').content==='release';
    import('./phone.js').then(({setupPhone,applyPhoneArchive,queuePhoneMeal,queuePhoneEdit})=>{preparePhoneEdit=queuePhoneEdit;preparePhoneMeal=queuePhoneMeal;clearPhoneSession=setupPhone({
-     session:()=>secretKey,current:()=>state,readSaved:async key=>{await writeQueue;if(secretKey!==key||importBusy)throw Error('保存またはロック状態が変わりました。もう一度お試しください。');return JSON.parse(persistedSnapshot);},weeklyGoal:day=>getDayGoal(day).value,
+     session:()=>secretKey,current:()=>state,readSaved:async key=>{await writeQueue;if(secretKey!==key||importBusy)throw Error('保存またはロック状態が変わりました。もう一度お試しください。');return JSON.parse(persistedSnapshot);},
      nextWeekPlan:()=>Array.from({length:7},(_,i)=>{
        const day=Core.shift(calendarWeek(1),i);
        return {day,goal:getDayGoal(day).value,habit:state.habitPlans?.[day]??''};
@@ -2984,10 +3027,12 @@ function init(){
      preview:async(snapshot,key)=>{
        await writeQueue;
        if(secretKey!==key||importBusy)throw Error('保存またはロック状態が変わりました。再度受信してください');
-       const weeklyLocal=new Set();
-       const candidate=applyPhoneArchive(state,snapshot,iso(),undefined,[],day=>getDayGoal(day).value,weeklyLocal);
+       const candidate=applyPhoneArchive(state,snapshot,iso());
        if(Safety.validate(candidate,iso()).length)throw Error('食事の保存前照合に失敗しました');
-       return weeklyLocal;
+       // The former week-wide preference could archive a plan without adopting it.
+       // On first actual use of those old rows, show the usual approval prompt.
+       return new Set(snapshot.tracker.filter(r=>r.table==='daily_plans'&&!r.deleted&&
+         state.trackerReceipts?.['daily_plans/'+r.id]?.rev!==r.rev).map(r=>r.id));
      },
      commit:async(change,key)=>{
        if(importBusy)throw Error('保存中です。終了後に再度お試しください');
@@ -2997,13 +3042,13 @@ function init(){
          if(secretKey===key)state=candidate;
        }finally{importBusy=false;document.getElementById('app-root').inert=false;}
      },
-     apply:async(snapshot,key,choice,weeklyHolds,weeklyGoal)=>{
+     apply:async(snapshot,key,choice)=>{
        if(importBusy)throw Error('保存中です。終了後に再度受信してください');
        importBusy=true;$('app-root').inert=true;
        try{
          await writeQueue;
          if(secretKey!==key)return;
-         let candidate=applyPhoneArchive(state,snapshot,iso(),choice,weeklyHolds,weeklyGoal);
+         let candidate=applyPhoneArchive(state,snapshot,iso(),choice);
          if(release&&!candidate.foodSyncInbox)candidate={...candidate,foodSyncInbox:snapshot.source};
          if(candidate!==state){
            if(Safety.validate(candidate,iso()).length)throw Error('保存前の照合で問題が見つかりました');
@@ -3031,4 +3076,6 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<script defer src="./muscle-levels.js"></script>
+<script defer src="./soreness-map.js"></script>
 </body></html>

@@ -21,8 +21,17 @@ export async function reviewFoods(client,storage,source,preview,accept){
   const rows=await client.read(source);
   const snapshot=foodSnapshot(source,rows);
   const review=await inspectHistory(storage,source,rows);
-  snapshot.devicePreferredPlans=await preview(snapshot);
-  const proposed=review.added.filter(row=>row[1]!=='daily_plans'||!snapshot.devicePreferredPlans?.has(row[2]));
+  const unreceived=await preview(snapshot);
+  const active=new Map(snapshot.tracker.filter(r=>r.table==='daily_plans'&&!r.deleted).map(r=>[r.id,r.rev]));
+  const appended=new Set(review.added.map(row=>row[0]));
+  // Add only the latest operation of an archived but not yet received schedule.
+  // Deduplicate replayed op_ids, keeping intake order.
+  const seen=new Set();
+  const proposed=rows.filter(row=>{
+    const pending=row[1]==='daily_plans'&&unreceived?.has(row[2])&&active.get(row[2])===Number(row[3])+1;
+    if(seen.has(row[0])||(!appended.has(row[0])&&!pending))return false;
+    seen.add(row[0]);return true;
+  });
   if(proposed.length){
     const verbs={create:'追加',replace:'訂正',delete:'削除',restore:'復元'};
     const details=proposed.map(row=>{
@@ -33,7 +42,7 @@ export async function reviewFoods(client,storage,source,preview,accept){
           const day=new Date(food.date+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+i);
           return day.toISOString().slice(0,10)+'　'+goal+' kcal'+(food.habits?.[i]?'　'+food.habits[i]:'');
         });
-        return '週間予算 '+verbs[row[4]]+'　合計 '+food.goals.reduce((sum,v)=>sum+v,0)+' kcal\n'+lines.join('\n');
+        return 'GPT予定（完了日の実績は変更しない） '+verbs[row[4]]+'　合計 '+food.goals.reduce((sum,v)=>sum+v,0)+' kcal\n'+lines.join('\n');
       }
       if(row[1]!=='food_logs')return cloudTypes[row[1]]+' '+verbs[row[4]]+'　'+row[2]+' '+(food?JSON.stringify(food):'');
       return verbs[row[4]]+'　'+(food?food.date+' '+food.name+(food.grams==null?'':' '+food.grams+' g')+'・'+food.kcal+' kcal　P '+(food.p??'—')+' / F '+(food.f??'—')+' / C '+(food.c??'—'):row[2]);

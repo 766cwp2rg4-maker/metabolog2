@@ -219,3 +219,18 @@ body .app .daily-actions button {min-height:50px;font-size:14px;border-radius:15
 #v7-remainder-day {flex:1;}
 #v7-remainder-apply,#v7-redistribute,#v7-save-budget {flex:auto;}
 #v7-save-budget {background:var(--hero2);border-color:var(--hero2);color:#fff;}
+
+
+/* Soreness map */
+.soreness-map{padding:16px;margin-block:14px;color:inherit;border:1px solid #8493a54d;border-radius:18px}
+.soreness-map h2{font-size:1.22rem;margin:.15rem 0 .4rem}.soreness-map header p,.sm-note{margin:.25rem 0;line-height:1.5}.sm-kicker{font-size:.7rem;font-weight:800;letter-spacing:.16em}
+.sm-switch,.sm-zones{display:flex;flex-wrap:wrap;gap:6px}.sm-switch{margin:12px 0}.soreness-map button{min-height:44px;min-width:44px;padding:4px 9px;border:1px solid #6b7f9399;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:.85rem;line-height:1.25;cursor:pointer}.soreness-map button[aria-pressed="true"]{background:#145a4c;color:#fff;border-color:#145a4c}.soreness-map button:focus-visible{outline:3px solid #27947e;outline-offset:2px}
+.sm-content{display:grid;grid-template-columns:minmax(84px,1fr) minmax(110px,1fr);gap:12px;align-items:center;max-width:440px;margin-inline:auto}.sm-content svg{width:100%;height:auto;max-height:320px}.sm-zones button{flex:1 0 44%}
+.sm-body{fill:#7a889d35;stroke:#7a889d;stroke-width:1.4}.sm-region{fill:#658fa278;stroke:#516578;stroke-width:.9;cursor:pointer}.sm-region.sm-selected{fill:#36d8a2;stroke:#104837;stroke-width:2.1}
+.sm-result{padding:10px 12px;border-inline-start:3px solid #27947e;background:#27947e20;border-radius:8px}.sm-result strong,.sm-result span{display:block}.sm-result span,.sm-note{font-size:.82rem}
+
+.sm-jump{display:inline-flex;align-items:center;min-height:44px}.soreness-map{scroll-margin-top:16px}
+
+.sm-level{display:block;font-weight:750;margin-top:4px}.sm-level:empty{display:none}.sm-level-help{font-size:.82rem;margin:0 0 10px}.sm-level-help summary{cursor:pointer;min-height:44px;align-content:center}.sm-level-help p{margin:0 0 8px}
+
+.budget-source{display:block;font-size:.75rem;color:inherit;line-height:1.35;margin-top:2px}

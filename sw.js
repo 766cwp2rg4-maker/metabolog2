@@ -1,7 +1,7 @@
 
 const prefix=self.registration.scope+'|phone-stage:';
-const cacheName=self.registration.scope+'|'+"phone-stage:e98cf1102c7bd731";
-const files=["./","./index.html","./data-safety.js","./v7.js","./v7.css","./manifest.webmanifest","./icon-192.png","./icon-512.png","./lab-meal-store.js","./widget-script.txt","./phone.js","./phone-outbox.js","./sheets.js","./archive.js","./history-review.js","./journal.js","./meal-preview.js","./food-review.js","./tracker-sync.js","./app-snapshot.js","./mobile-food-search.js"].map(p=>new URL(p,self.registration.scope).href);
+const cacheName=self.registration.scope+'|'+"phone-stage:9882583e38f44ebc";
+const files=["./","./index.html","./data-safety.js","./v7.js","./v7.css","./manifest.webmanifest","./icon-192.png","./icon-512.png","./lab-meal-store.js","./widget-script.txt","./phone.js","./phone-outbox.js","./sheets.js","./archive.js","./history-review.js","./journal.js","./meal-preview.js","./food-review.js","./tracker-sync.js","./app-snapshot.js","./mobile-food-search.js","./soreness-map.js","./muscle-levels.js"].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(c=>c.addAll(files.map(url=>new Request(url,{cache:'reload'}))))));
 self.addEventListener('message',event=>{if(event.data==='activate')event.waitUntil(self.skipWaiting());});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{

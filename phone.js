@@ -20,7 +20,7 @@ export async function readPhoneArchive(client,id){
   return {source,rows,records:labFoodRecords(history.records),stalePhoneEdits:history.stalePhoneEdits};
 }
 
-export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneEdits,devicePreferredPlans},today,choice,weeklyHolds=[],effectiveGoal,weeklyLocal){
+export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneEdits},today,choice){
   const weeklyChoice=choice?.kind==='weekly-plan'?choice:null;
   if(weeklyChoice&&(weeklyChoice.sheet!==source||!tracker))throw Error('週間予算の受付先を再確認してください');
   if(state.foodSyncInbox && state.foodSyncInbox!==source)throw Error('登録済みの受付用シートと異なります');
@@ -28,7 +28,7 @@ export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneE
   if(state.labMealReceipt)receipts.push('demo-rice');
   const ids=new Set(records.map(r=>r.id));
   if(receipts.some(id=>!ids.has(id)))throw Error('以前に保存した食事の履歴が欠けています');
-  let next=tracker?applyTracker(state,tracker,today,{weeklyHolds,weeklyChoice,effectiveGoal,weeklyLocal,devicePreferredPlans}):state;
+  let next=tracker?applyTracker(state,tracker,today,{weeklyChoice}):state;
   const outbox=state.phoneOutbox??[];
   if(outbox.some(item=>item.source!==source))throw Error('送信待ちの受付先が一致しません');
   const bases={...next.phoneMealBases},pending={};
@@ -61,7 +61,7 @@ export function applyPhoneArchive(state,{source,rows,records,tracker,stalePhoneE
   return next;
 }
 
-export function setupPhone({session,apply,current,readSaved,commit,preview,nextWeekPlan,weeklyGoal}){
+export function setupPhone({session,apply,current,readSaved,commit,preview,nextWeekPlan}){
   const release=document.querySelector('meta[name="metabolog-phone-stage"]')?.content==='release';
   const panel=document.createElement('details');
   panel.className='card';
@@ -236,27 +236,8 @@ export function setupPhone({session,apply,current,readSaved,commit,preview,nextW
     const {id,rev,done}=event.detail;
     try{await requestDeletion(id,rev,session());done(status.textContent);}catch(error){done(error.message);}
   });
-  function showPending(snapshot,weeklyHolds){
+  function showPending(snapshot){
     holds.replaceChildren();
-    for(const review of weeklyHolds){
-      const line=document.createElement('p'),table=document.createElement('table'),retry=document.createElement('button');
-      line.textContent=review.id.slice(5)+'開始の週間予算（第'+review.rev+'版）だけ反映を保留しました。食事の同期は続けます。';
-      for(const cells of [['日付・項目','今の端末','シート反映後'],
-        ...review.changes.map(({area,day,effective,proposed})=>area==='dailyGoals'
-          ?[day,effective===null?'日別未設定':effective+' kcal',proposed===null?'日別指定を解除':proposed+' kcal']
-          :[day+' 習慣',effective??'なし',proposed??'なし'])]){
-        const tr=table.insertRow();for(const value of cells)tr.insertCell().textContent=value;
-      }
-      const key=session();
-      retry.className='btn';retry.type='button';
-      retry.textContent='端末版をバックアップしてシート版を採用';
-      retry.onclick=()=>{
-        if(busy||key!==session())return;
-        if(confirm(review.id.slice(5)+'開始の週間予算にシートの第'+review.rev+'版（'+(review.deleted?'削除':'更新')+'）を反映しますか？変更前の端末版は暗号化バックアップに残します。'))
-          receive(true,{kind:'weekly-plan',sheet:snapshot.source,id:review.id,review});
-      };
-      holds.append(line,table,retry);
-    }
     const state=current();
     const localIds=new Set(Object.values(state.entries).flatMap(entry=>entry.meals.map(meal=>meal.id)));
     for(const record of snapshot.records){
@@ -340,10 +321,9 @@ export function setupPhone({session,apply,current,readSaved,commit,preview,nextW
         (details,rows)=>(auto.checked&&rows.every(r=>r[1]==='food_logs'&&r[4]==='create'))||
           (manual&&confirm('代謝ログに反映しますか？\n'+details)))):await readPhoneArchive(credentials.client,id);
       if(session()!==key)return;
-      const weeklyHolds=[];
-      await apply(snapshot,key,choice,weeklyHolds,weeklyGoal);
+      await apply(snapshot,key,choice);
       if(session()!==key)return;
-      showPending(snapshot,weeklyHolds);
+      showPending(snapshot);
       const items=current().phoneOutbox??[];
       let sent=0,firstConflict=null;
       const heldSends=[];
@@ -377,7 +357,7 @@ export function setupPhone({session,apply,current,readSaved,commit,preview,nextW
       }
       const pending=current().phoneMealPending??{};
       status.textContent='受信済み：食事 '+snapshot.records.filter(r=>!r.deleted&&!pending[r.id]).length+'件'+(release?'、その他の記録 '+snapshot.tracker.filter(r=>!r.deleted&&current().trackerReceipts?.[r.table+'/'+r.id]?.rev===r.rev).length+'件':'')+(sent?(release?'。送信済み。「Googleで認証して受信」で確定 ':'。受付済み・PCでの確定待ち ')+sent+'件':'')+
-        (Object.keys(pending).length?'。食事の反映保留 '+Object.keys(pending).length+'件':'')+(weeklyHolds.length?'。週間予算の反映保留 '+weeklyHolds.length+'件':'')+(heldSends.length?'。送信保留 '+heldSends.join('、'):'');
+        (Object.keys(pending).length?'。食事の反映保留 '+Object.keys(pending).length+'件':'')+(heldSends.length?'。送信保留 '+heldSends.join('、'):'');
       comparison.replaceChildren();
       if(firstConflict){status.textContent+='。'+firstConflict.message;showConflict(firstConflict.item,firstConflict.remote,key);}
     }catch(error){if(error.status===401)credentials=null;if(key===session()){
